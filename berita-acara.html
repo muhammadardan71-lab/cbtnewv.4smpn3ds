@@ -21,15 +21,25 @@
     .form-control { width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; }
     
     .btn { padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; }
+    .btn-primary { background: #1d4ed8; color: #fff; }
     .btn-success { background: #16a34a; color: #fff; }
     .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #0f172a; }
+    .btn-danger-outline { background: #fff; border: 1px solid #fca5a5; color: #dc2626; }
 
-    /* DAFTAR CENTANG OTOMATIS SISWA TIDAK HADIR */
+    /* PANEL UPLOAD KOP SURAT */
+    .kop-upload-box {
+      border: 1px dashed #94a3b8; border-radius: 8px; padding: 12px 14px;
+      background: #f8fafc; margin-bottom: 14px; display: flex;
+      justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+
+    /* PANEL CENTANG SISWA TIDAK HADIR */
     .absent-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; background: #f8fafc; margin-bottom: 14px; }
     .absent-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
     .student-list-grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 8px;
-      max-height: 230px; overflow-y: auto; padding-right: 4px;
+      max-height: 220px; overflow-y: auto; padding-right: 4px;
     }
     .student-item {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -38,41 +48,50 @@
     .student-item.checked { background: #fef2f2; border-color: #fca5a5; }
     .student-item label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; flex: 1; margin: 0; }
     .reason-select { padding: 3px 6px; font-size: 11.5px; border: 1px solid #cbd5e1; border-radius: 4px; }
-    .badge-status { font-size: 10px; padding: 2px 5px; border-radius: 4px; font-weight: 700; }
+    .badge-status { font-size: 10px; padding: 2px 5px; border-radius: 4px; font-weight: 700; display: inline-block; margin-top: 2px; }
     .badge-absent { background: #fee2e2; color: #b91c1c; }
     .badge-present { background: #dcfce7; color: #15803d; }
 
     /* AREA KERTAS A4 BERITA ACARA */
     .paper-a4 {
       max-width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff;
-      padding: 18mm 22mm; box-shadow: 0 4px 16px rgba(0,0,0,0.1);
-      font-family: 'Times New Roman', Times, serif; color: #000; line-height: 1.55;
+      padding: 15mm 20mm; box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+      font-family: 'Times New Roman', Times, serif; color: #000; line-height: 1.45;
     }
     .paper-a4 * { font-family: 'Times New Roman', Times, serif; }
-    .kop-surat { display: flex; align-items: center; gap: 16px; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 16px; }
-    .kop-surat img { width: 65px; height: 65px; object-fit: contain; }
+    
+    /* KOP STANDAR & KOP GAMBAR CUSTOM */
+    .kop-surat { display: flex; align-items: center; gap: 16px; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 14px; }
+    .kop-surat img { width: 62px; height: 62px; object-fit: contain; }
     .kop-text { flex: 1; text-align: center; }
-    .kop-text h2 { font-size: 16pt; font-weight: bold; text-transform: uppercase; margin-bottom: 2px; }
-    .kop-text p { font-size: 10.5pt; }
+    .kop-text h2 { font-size: 15pt; font-weight: bold; text-transform: uppercase; margin-bottom: 2px; }
+    .kop-text p { font-size: 10pt; }
 
-    .doc-title { text-align: center; margin-bottom: 16px; }
+    .kop-custom-container { margin-bottom: 14px; text-align: center; display: none; }
+    .kop-custom-container img { width: 100%; max-height: 145px; object-fit: contain; display: block; margin: 0 auto; }
+
+    .doc-title { text-align: center; margin-bottom: 14px; }
     .doc-title h3 { font-size: 13pt; font-weight: bold; text-decoration: underline; }
     .doc-title p { font-size: 11pt; font-weight: bold; }
 
-    .info-table { width: 100%; border-collapse: collapse; margin: 10px 0 14px 20px; font-size: 11.5pt; }
-    .info-table td { padding: 2.5px 6px; vertical-align: top; }
+    .info-table { width: 100%; border-collapse: collapse; margin: 8px 0 12px 16px; font-size: 11.5pt; }
+    .info-table td { padding: 2px 6px; vertical-align: top; }
     .info-table td:first-child { width: 220px; }
     .info-table td:nth-child(2) { width: 15px; }
 
-    .catatan-box { border: 1px solid #000; min-height: 85px; padding: 8px 12px; margin: 6px 0 18px; font-size: 11pt; white-space: pre-line; }
-    .ttd-grid { display: flex; justify-content: space-between; margin-top: 28px; font-size: 11.5pt; }
+    .absent-doc-box {
+      border: 1px solid #000; padding: 8px 12px; margin: 6px 0 12px; font-size: 11pt;
+      background: #fff;
+    }
+    .catatan-box { border: 1px solid #000; min-height: 55px; padding: 8px 12px; margin: 6px 0 14px; font-size: 11pt; white-space: pre-line; }
+    .ttd-grid { display: flex; justify-content: space-between; margin-top: 22px; font-size: 11.5pt; }
     .ttd-box { width: 45%; text-align: center; }
-    .ttd-space { height: 65px; }
+    .ttd-space { height: 60px; }
 
     @media print {
       body { background: #fff; padding: 0; }
       .no-print { display: none !important; }
-      .paper-a4 { box-shadow: none; padding: 10mm 15mm; margin: 0; width: 100%; }
+      .paper-a4 { box-shadow: none; padding: 8mm 14mm; margin: 0; width: 100%; min-height: auto; }
     }
   </style>
 </head>
@@ -81,12 +100,33 @@
   <div class="control-panel no-print">
     <div class="panel-header">
       <div>
-        <h2 style="font-size:18px; font-weight:800;"><i class="fa-solid fa-file-signature" style="color:#1d4ed8;"></i> Modul Berita Acara Ujian (Otomatis + Nama Siswa)</h2>
-        <p style="font-size:12px; color:#64748b;">Siswa yang tidak terbaca di monitoring login otomatis tercentang dan namanya masuk ke Berita Acara</p>
+        <h2 style="font-size:18px; font-weight:800;"><i class="fa-solid fa-file-signature" style="color:#1d4ed8;"></i> Cetak Berita Acara Ujian</h2>
+        <p style="font-size:12px; color:#64748b;">Otomatis mendeteksi siswa tidak login & mendukung unggah Kop Surat sekolah</p>
       </div>
       <div style="display:flex; gap:8px;">
         <a href="index.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Kembali ke CBT</a>
         <button class="btn btn-success" onclick="window.print()"><i class="fa-solid fa-print"></i> Cetak Berita Acara</button>
+      </div>
+    </div>
+
+    <!-- UPLOAD KOP SURAT SEKOLAH -->
+    <div class="kop-upload-box">
+      <div>
+        <div style="font-size:12.5px; font-weight:700; color:#1e293b;">
+          <i class="fa-solid fa-image" style="color:#1d4ed8;"></i> Kop Surat Resmi Sekolah (Gambar PNG / JPG)
+        </div>
+        <div style="font-size:11.5px; color:#64748b;" id="kopStatusText">
+          Menggunakan kop otomatis dari pengaturan sekolah (Anda bisa unggah gambar kop surat sekolah sendiri)
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <input type="file" id="inputKopFile" accept="image/*" style="display:none;" onchange="handleKopUpload(event)">
+        <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('inputKopFile').click()">
+          <i class="fa-solid fa-upload"></i> Upload Kop Surat
+        </button>
+        <button type="button" id="btnResetKop" class="btn btn-danger-outline btn-sm" style="display:none;" onclick="resetCustomKop()">
+          <i class="fa-solid fa-rotate-left"></i> Hapus Kop Gambar
+        </button>
       </div>
     </div>
 
@@ -120,17 +160,16 @@
       </div>
       <div class="form-group">
         <label>Cari Nama Siswa</label>
-        <input type="text" id="searchStudent" class="form-control" placeholder="Ketik nama untuk memfilter..." oninput="filterStudentChecklist()">
+        <input type="text" id="searchStudent" class="form-control" placeholder="Ketik nama siswa..." oninput="filterStudentChecklist()">
       </div>
     </div>
 
-    <!-- KOTAK DETEKSI & CENTANG SISWA TIDAK HADIR -->
     <div class="absent-box">
       <div class="absent-header">
         <span style="font-size:12.5px; font-weight:700; color:#1e293b;">
-          <i class="fa-solid fa-user-xmark" style="color:#dc2626;"></i> Terdeteksi Tidak Login / Tidak Hadir (<span id="badgeAbsentCount">0</span> orang):
+          <i class="fa-solid fa-user-xmark" style="color:#dc2626;"></i> Siswa Tidak Login / Tidak Hadir (<span id="badgeAbsentCount">0</span> orang):
         </span>
-        <span style="font-size:11.5px; color:#64748b;">Otomatis tercentang jika tidak terbaca di monitoring ujian (bisa diubah manual)</span>
+        <span style="font-size:11.5px; color:#64748b;">Tercentang otomatis jika tidak terbaca login (bisa diubah manual)</span>
       </div>
       <div class="student-list-grid" id="studentChecklistContainer">
         <div style="font-size:12px; color:#64748b;">Memuat daftar siswa...</div>
@@ -138,14 +177,20 @@
     </div>
 
     <div class="form-group">
-      <label>Catatan Tambahan Selama Pelaksanaan Ujian</label>
+      <label>Catatan Pelaksanaan Ujian</label>
       <textarea id="inputNotes" class="form-control" rows="2" oninput="updateDocumentPreview()">Pelaksanaan ujian berjalan dengan tertib, lancar, dan aman tanpa kendala teknis yang berarti.</textarea>
     </div>
   </div>
 
   <!-- DOKUMEN BERITA ACARA SIAP CETAK -->
   <div class="paper-a4" id="printDocument">
-    <div class="kop-surat">
+    <!-- KOP CUSTOM GAMBAR (MUNCUL JIKA DIUPLOAD) -->
+    <div class="kop-custom-container" id="kopCustomWrapper">
+      <img id="docCustomKopImg" src="" alt="Kop Surat Sekolah">
+    </div>
+
+    <!-- KOP STANDAR OTOMATIS -->
+    <div class="kop-surat" id="kopDefaultWrapper">
       <img id="docLogo" src="https://cdn-icons-png.flaticon.com/512/3135/3135755.png" alt="Logo">
       <div class="kop-text">
         <h2 id="docSchoolName">NAMA SEKOLAH</h2>
@@ -172,7 +217,10 @@
       <tr><td>7. Jumlah Peserta Tidak Hadir</td><td>:</td><td><strong id="docAbsentStudents">0</strong> orang</td></tr>
     </table>
 
-    <p style="font-size: 11.5pt; font-weight: bold;">Catatan Selama Pelaksanaan Ujian & Daftar Peserta Tidak Hadir:</p>
+    <p style="font-size: 11.5pt; font-weight: bold;">Daftar Peserta Tidak Hadir:</p>
+    <div class="absent-doc-box" id="docAbsentList">Nihil (Semua peserta hadir).</div>
+
+    <p style="font-size: 11.5pt; font-weight: bold;">Catatan Selama Pelaksanaan Ujian:</p>
     <div class="catatan-box" id="docNotes"></div>
 
     <p style="text-align: justify; font-size: 11.5pt;">
@@ -202,11 +250,76 @@
     const SUPABASE_KEY = 'sb_publishable_QaFtt_ohfcGZpCLYzKQhTQ_hzmH7Csm';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     const SESSION_TOKEN = localStorage.getItem('CBT_PRO_SESSION_TOKEN') || '';
+    const CUSTOM_KOP_STORAGE_KEY = 'CBT_PRO_CUSTOM_KOP_IMAGE';
 
     let DATA = { settings: {}, exams: [], classes: [], students: [], results: [] };
-    let ABSENT_MAP = {}; // { StudentID: 'Tanpa Keterangan' | 'Sakit' | 'Izin' }
+    let ABSENT_MAP = {};
+
+    function applySavedCustomKop() {
+      const savedKop = localStorage.getItem(CUSTOM_KOP_STORAGE_KEY);
+      const customWrap = document.getElementById('kopCustomWrapper');
+      const defaultWrap = document.getElementById('kopDefaultWrapper');
+      const customImg = document.getElementById('docCustomKopImg');
+      const btnReset = document.getElementById('btnResetKop');
+      const statusText = document.getElementById('kopStatusText');
+
+      if (savedKop) {
+        customImg.src = savedKop;
+        customWrap.style.display = 'block';
+        defaultWrap.style.display = 'none';
+        btnReset.style.display = 'inline-flex';
+        statusText.innerHTML = '<span style="color:#16a34a; font-weight:600;">✓ Menggunakan gambar Kop Surat sekolah yang diunggah</span>';
+      } else {
+        customImg.src = '';
+        customWrap.style.display = 'none';
+        defaultWrap.style.display = 'flex';
+        btnReset.style.display = 'none';
+        statusText.textContent = 'Menggunakan kop otomatis dari pengaturan sekolah (Anda bisa unggah gambar kop surat sekolah sendiri)';
+      }
+    }
+
+    function handleKopUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        alert('Pilih file gambar (PNG, JPG, atau JPEG).');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const dataUrl = e.target.result;
+        try {
+          localStorage.setItem(CUSTOM_KOP_STORAGE_KEY, dataUrl);
+          applySavedCustomKop();
+        } catch (err) {
+          alert('Ukuran gambar terlalu besar untuk disimpan di memori browser. Gunakan gambar kop dengan ukuran di bawah 2 MB.');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetCustomKop() {
+      localStorage.removeItem(CUSTOM_KOP_STORAGE_KEY);
+      document.getElementById('inputKopFile').value = '';
+      applySavedCustomKop();
+    }
+
+    function getStudentKey(st) {
+      return String(st.StudentID || st.ID || st.Username || st.NIS || st.NISN || '');
+    }
+
+    function getStudentDisplayName(st) {
+      return st.FullName || st.StudentName || st.Name || st.Nama || st.Username || 'Tanpa Nama';
+    }
+
+    function getStudentNis(st) {
+      return st.NIS || st.NISN || st.Username || '';
+    }
 
     window.addEventListener('DOMContentLoaded', async () => {
+      applySavedCustomKop();
+
       if (!SESSION_TOKEN) {
         alert('Sesi login tidak ditemukan. Silakan login terlebih dahulu melalui halaman utama (index.html).');
         window.location.href = 'index.html';
@@ -228,7 +341,7 @@
         DATA.exams = data.exams || [];
         DATA.classes = data.classes || [];
         DATA.students = data.students || [];
-        DATA.results = data.results || data.exam_results || data.attempts || [];
+        DATA.results = data.results || data.exam_results || data.attempts || data.monitoring || [];
 
         const exSel = document.getElementById('selectExam');
         exSel.innerHTML = DATA.exams.map(ex =>
@@ -254,7 +367,7 @@
       const allowedClassIds = clsId ? [clsId] : String(ex.ClassIDs || '').split(',').map(x => x.trim());
       return DATA.students
         .filter(st => allowedClassIds.includes(String(st.ClassID)))
-        .sort((a, b) => (a.FullName || a.StudentName || '').localeCompare(b.FullName || b.StudentName || ''));
+        .sort((a, b) => getStudentDisplayName(a).localeCompare(getStudentDisplayName(b)));
     }
 
     function detectAndRenderStudents() {
@@ -270,26 +383,28 @@
         return;
       }
 
-      // Kumpulkan seluruh identitas siswa yang terbaca login/mengerjakan pada ujian ini
       const activeIds = new Set();
       DATA.results
         .filter(r => String(r.ExamID) === String(examId))
         .forEach(r => {
           if (r.StudentID) activeIds.add(String(r.StudentID));
+          if (r.ID) activeIds.add(String(r.ID));
           if (r.Username) activeIds.add(String(r.Username));
           if (r.NIS) activeIds.add(String(r.NIS));
+          if (r.NISN) activeIds.add(String(r.NISN));
         });
 
       container.innerHTML = students.map(st => {
-        const sid = String(st.StudentID || st.Username);
-        const name = st.FullName || st.StudentName || st.Username;
+        const sid = getStudentKey(st);
+        const name = getStudentDisplayName(st);
         const clsObj = DATA.classes.find(c => String(c.ClassID) === String(st.ClassID));
         const clsLabel = clsObj ? ` (${clsObj.ClassName})` : '';
 
-        // Cek apakah siswa terbaca di monitoring ujian
         const isPresent = activeIds.has(String(st.StudentID || '')) ||
+                          activeIds.has(String(st.ID || '')) ||
                           activeIds.has(String(st.Username || '')) ||
-                          activeIds.has(String(st.NIS || ''));
+                          activeIds.has(String(st.NIS || '')) ||
+                          activeIds.has(String(st.NISN || ''));
 
         const isAbsentAuto = !isPresent;
         if (isAbsentAuto) {
@@ -392,25 +507,25 @@
         document.getElementById('docPresentStudents').textContent = presentCount;
         document.getElementById('docAbsentStudents').textContent = absentCount;
 
-        // Susun catatan beserta daftar nama siswa yang tidak hadir
-        let notesOutput = document.getElementById('inputNotes').value.trim();
+        const absentBoxEl = document.getElementById('docAbsentList');
         if (absentCount > 0) {
-          const absentDetails = absentIds.map((sid, idx) => {
-            const st = targetStudents.find(x => String(x.StudentID || x.Username) === sid);
-            const stName = st ? (st.FullName || st.StudentName || st.Username) : sid;
-            const stNis = st && st.NIS ? ` - NIS: ${st.NIS}` : '';
-            return `${idx + 1}. ${stName}${stNis} (${ABSENT_MAP[sid]})`;
-          }).join('\n');
-          notesOutput += `\n\nDaftar Peserta Tidak Hadir:\n${absentDetails}`;
+          const listHtml = absentIds.map((sid, idx) => {
+            const st = targetStudents.find(x => getStudentKey(x) === sid);
+            const stName = st ? getStudentDisplayName(st) : sid;
+            const stNis = st ? getStudentNis(st) : '';
+            const nisText = stNis ? ` (${stNis})` : '';
+            return `<div>${idx + 1}. <strong>${stName}</strong>${nisText} — <em>${ABSENT_MAP[sid]}</em></div>`;
+          }).join('');
+          absentBoxEl.innerHTML = listHtml;
         } else {
-          notesOutput += `\nDaftar Peserta Tidak Hadir: Nihil (Semua peserta hadir).`;
+          absentBoxEl.textContent = 'Nihil (Semua peserta hadir).';
         }
-        document.getElementById('docNotes').textContent = notesOutput;
       }
 
       document.getElementById('docRoom').textContent = document.getElementById('inputRoom').value || '-';
       document.getElementById('docProctorName').textContent = document.getElementById('inputProctorName').value || '........................................';
       document.getElementById('docProctorNip').textContent = document.getElementById('inputProctorNip').value || '-';
+      document.getElementById('docNotes').textContent = document.getElementById('inputNotes').value || '-';
     }
   </script>
 </body>
