@@ -12,43 +12,60 @@
     body { background: #f1f5f9; color: #0f172a; padding: 20px; }
     
     .control-panel {
-      max-width: 900px; margin: 0 auto 24px; background: #fff; padding: 22px;
+      max-width: 920px; margin: 0 auto 24px; background: #fff; padding: 22px;
       border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 1px solid #e2e8f0;
     }
-    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; flex-wrap: wrap; gap: 10px; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px; }
     .form-group label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; color: #334155; }
     .form-control { width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; }
     
     .btn { padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
-    .btn-primary { background: #1d4ed8; color: #fff; }
     .btn-success { background: #16a34a; color: #fff; }
     .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #0f172a; }
+
+    /* DAFTAR CENTANG OTOMATIS SISWA TIDAK HADIR */
+    .absent-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; background: #f8fafc; margin-bottom: 14px; }
+    .absent-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+    .student-list-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 8px;
+      max-height: 230px; overflow-y: auto; padding-right: 4px;
+    }
+    .student-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #fff; border: 1px solid #e2e8f0; padding: 6px 10px; border-radius: 6px; font-size: 12.5px;
+    }
+    .student-item.checked { background: #fef2f2; border-color: #fca5a5; }
+    .student-item label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; flex: 1; margin: 0; }
+    .reason-select { padding: 3px 6px; font-size: 11.5px; border: 1px solid #cbd5e1; border-radius: 4px; }
+    .badge-status { font-size: 10px; padding: 2px 5px; border-radius: 4px; font-weight: 700; }
+    .badge-absent { background: #fee2e2; color: #b91c1c; }
+    .badge-present { background: #dcfce7; color: #15803d; }
 
     /* AREA KERTAS A4 BERITA ACARA */
     .paper-a4 {
       max-width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff;
-      padding: 20mm 22mm; box-shadow: 0 4px 16px rgba(0,0,0,0.1);
-      font-family: 'Times New Roman', Times, serif; color: #000; line-height: 1.6;
+      padding: 18mm 22mm; box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+      font-family: 'Times New Roman', Times, serif; color: #000; line-height: 1.55;
     }
     .paper-a4 * { font-family: 'Times New Roman', Times, serif; }
-    .kop-surat { display: flex; align-items: center; gap: 16px; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 18px; }
+    .kop-surat { display: flex; align-items: center; gap: 16px; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 16px; }
     .kop-surat img { width: 65px; height: 65px; object-fit: contain; }
     .kop-text { flex: 1; text-align: center; }
     .kop-text h2 { font-size: 16pt; font-weight: bold; text-transform: uppercase; margin-bottom: 2px; }
     .kop-text p { font-size: 10.5pt; }
 
-    .doc-title { text-align: center; margin-bottom: 18px; }
+    .doc-title { text-align: center; margin-bottom: 16px; }
     .doc-title h3 { font-size: 13pt; font-weight: bold; text-decoration: underline; }
     .doc-title p { font-size: 11pt; font-weight: bold; }
 
-    .info-table { width: 100%; border-collapse: collapse; margin: 12px 0 16px 24px; font-size: 11.5pt; }
-    .info-table td { padding: 3px 6px; vertical-align: top; }
-    .info-table td:first-child { width: 210px; }
+    .info-table { width: 100%; border-collapse: collapse; margin: 10px 0 14px 20px; font-size: 11.5pt; }
+    .info-table td { padding: 2.5px 6px; vertical-align: top; }
+    .info-table td:first-child { width: 220px; }
     .info-table td:nth-child(2) { width: 15px; }
 
-    .catatan-box { border: 1px solid #000; min-height: 75px; padding: 8px 12px; margin: 8px 0 20px; font-size: 11pt; }
-    .ttd-grid { display: flex; justify-content: space-between; margin-top: 32px; font-size: 11.5pt; }
+    .catatan-box { border: 1px solid #000; min-height: 85px; padding: 8px 12px; margin: 6px 0 18px; font-size: 11pt; white-space: pre-line; }
+    .ttd-grid { display: flex; justify-content: space-between; margin-top: 28px; font-size: 11.5pt; }
     .ttd-box { width: 45%; text-align: center; }
     .ttd-space { height: 65px; }
 
@@ -61,12 +78,11 @@
 </head>
 <body>
 
-  <!-- PANEL KONTROL (TIDAK IKUT TERCETAK) -->
   <div class="control-panel no-print">
     <div class="panel-header">
       <div>
-        <h2 style="font-size:18px; font-weight:800;"><i class="fa-solid fa-file-signature" style="color:#1d4ed8;"></i> Modul Eksternal Berita Acara Ujian</h2>
-        <p style="font-size:12px; color:#64748b;">Terhubung otomatis dengan database CBT Pro Anda</p>
+        <h2 style="font-size:18px; font-weight:800;"><i class="fa-solid fa-file-signature" style="color:#1d4ed8;"></i> Modul Berita Acara Ujian (Otomatis + Nama Siswa)</h2>
+        <p style="font-size:12px; color:#64748b;">Siswa yang tidak terbaca di monitoring login otomatis tercentang dan namanya masuk ke Berita Acara</p>
       </div>
       <div style="display:flex; gap:8px;">
         <a href="index.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Kembali ke CBT</a>
@@ -76,40 +92,53 @@
 
     <div class="form-grid">
       <div class="form-group">
-        <label>Pilih Jadwal Ujian *</label>
-        <select id="selectExam" class="form-control" onchange="updateDocumentPreview()">
+        <label>1. Pilih Jadwal Ujian *</label>
+        <select id="selectExam" class="form-control" onchange="detectAndRenderStudents()">
           <option value="">-- Memuat data ujian... --</option>
         </select>
       </div>
       <div class="form-group">
-        <label>Pilih Kelas / Rombel</label>
-        <select id="selectClass" class="form-control" onchange="updateDocumentPreview()">
+        <label>2. Pilih Kelas / Rombel</label>
+        <select id="selectClass" class="form-control" onchange="detectAndRenderStudents()">
           <option value="">-- Semua Kelas Peserta --</option>
         </select>
       </div>
       <div class="form-group">
-        <label>Ruang Ujian / Lab</label>
+        <label>3. Ruang Ujian / Lab</label>
         <input type="text" id="inputRoom" class="form-control" value="Ruang Lab Komputer 1" oninput="updateDocumentPreview()">
       </div>
     </div>
 
     <div class="form-grid">
       <div class="form-group">
-        <label>Nama Pengawas Ruang</label>
+        <label>4. Nama Pengawas Ruang</label>
         <input type="text" id="inputProctorName" class="form-control" placeholder="Nama lengkap & gelar pengawas" oninput="updateDocumentPreview()">
       </div>
       <div class="form-group">
-        <label>NIP Pengawas</label>
+        <label>5. NIP Pengawas</label>
         <input type="text" id="inputProctorNip" class="form-control" placeholder="NIP (opsional)" oninput="updateDocumentPreview()">
       </div>
       <div class="form-group">
-        <label>Jumlah Peserta Tidak Hadir (Manual)</label>
-        <input type="number" id="inputAbsent" class="form-control" value="0" min="0" oninput="updateDocumentPreview()">
+        <label>Cari Nama Siswa</label>
+        <input type="text" id="searchStudent" class="form-control" placeholder="Ketik nama untuk memfilter..." oninput="filterStudentChecklist()">
+      </div>
+    </div>
+
+    <!-- KOTAK DETEKSI & CENTANG SISWA TIDAK HADIR -->
+    <div class="absent-box">
+      <div class="absent-header">
+        <span style="font-size:12.5px; font-weight:700; color:#1e293b;">
+          <i class="fa-solid fa-user-xmark" style="color:#dc2626;"></i> Terdeteksi Tidak Login / Tidak Hadir (<span id="badgeAbsentCount">0</span> orang):
+        </span>
+        <span style="font-size:11.5px; color:#64748b;">Otomatis tercentang jika tidak terbaca di monitoring ujian (bisa diubah manual)</span>
+      </div>
+      <div class="student-list-grid" id="studentChecklistContainer">
+        <div style="font-size:12px; color:#64748b;">Memuat daftar siswa...</div>
       </div>
     </div>
 
     <div class="form-group">
-      <label>Catatan Kejadian Selama Ujian Berlangsung</label>
+      <label>Catatan Tambahan Selama Pelaksanaan Ujian</label>
       <textarea id="inputNotes" class="form-control" rows="2" oninput="updateDocumentPreview()">Pelaksanaan ujian berjalan dengan tertib, lancar, dan aman tanpa kendala teknis yang berarti.</textarea>
     </div>
   </div>
@@ -143,7 +172,7 @@
       <tr><td>7. Jumlah Peserta Tidak Hadir</td><td>:</td><td><strong id="docAbsentStudents">0</strong> orang</td></tr>
     </table>
 
-    <p style="font-size: 11.5pt; font-weight: bold;">Catatan Selama Pelaksanaan Ujian:</p>
+    <p style="font-size: 11.5pt; font-weight: bold;">Catatan Selama Pelaksanaan Ujian & Daftar Peserta Tidak Hadir:</p>
     <div class="catatan-box" id="docNotes"></div>
 
     <p style="text-align: justify; font-size: 11.5pt;">
@@ -169,13 +198,13 @@
   </div>
 
   <script>
-    // Menggunakan konfigurasi Supabase yang sama dengan index.html
     const SUPABASE_URL = 'https://auxdmqvezecjdlohmyhz.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_QaFtt_ohfcGZpCLYzKQhTQ_hzmH7Csm';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     const SESSION_TOKEN = localStorage.getItem('CBT_PRO_SESSION_TOKEN') || '';
 
-    let DATA = { settings: {}, exams: [], classes: [], students: [] };
+    let DATA = { settings: {}, exams: [], classes: [], students: [], results: [] };
+    let ABSENT_MAP = {}; // { StudentID: 'Tanpa Keterangan' | 'Sakit' | 'Izin' }
 
     window.addEventListener('DOMContentLoaded', async () => {
       if (!SESSION_TOKEN) {
@@ -191,7 +220,7 @@
         });
 
         if (error || !data || !data.success) {
-          alert('Gagal memuat data atau sesi Anda sudah berakhir. Silakan login kembali di index.html.');
+          alert('Gagal memuat data atau sesi berakhir. Silakan login kembali di index.html.');
           return;
         }
 
@@ -199,8 +228,8 @@
         DATA.exams = data.exams || [];
         DATA.classes = data.classes || [];
         DATA.students = data.students || [];
+        DATA.results = data.results || data.exam_results || data.attempts || [];
 
-        // Isi dropdown Ujian & Kelas
         const exSel = document.getElementById('selectExam');
         exSel.innerHTML = DATA.exams.map(ex =>
           `<option value="${ex.ExamID}">${ex.ExamTitle} (${ex.SubjectName} - ${ex.ExamDate})</option>`
@@ -210,11 +239,113 @@
         clsSel.innerHTML = '<option value="">-- Semua Kelas Terdaftar pada Ujian --</option>' +
           DATA.classes.map(c => `<option value="${c.ClassID}">${c.ClassName}</option>`).join('');
 
-        updateDocumentPreview();
+        detectAndRenderStudents();
       } catch (err) {
         alert('Terjadi kesalahan koneksi: ' + err.message);
       }
     });
+
+    function getTargetStudents() {
+      const examId = document.getElementById('selectExam').value;
+      const clsId = document.getElementById('selectClass').value;
+      const ex = DATA.exams.find(x => String(x.ExamID) === String(examId));
+      if (!ex) return [];
+
+      const allowedClassIds = clsId ? [clsId] : String(ex.ClassIDs || '').split(',').map(x => x.trim());
+      return DATA.students
+        .filter(st => allowedClassIds.includes(String(st.ClassID)))
+        .sort((a, b) => (a.FullName || a.StudentName || '').localeCompare(b.FullName || b.StudentName || ''));
+    }
+
+    function detectAndRenderStudents() {
+      ABSENT_MAP = {};
+      document.getElementById('searchStudent').value = '';
+      const examId = document.getElementById('selectExam').value;
+      const students = getTargetStudents();
+      const container = document.getElementById('studentChecklistContainer');
+
+      if (students.length === 0) {
+        container.innerHTML = '<div style="font-size:12px; color:#64748b;">Tidak ada siswa terdaftar pada kelas/ujian ini.</div>';
+        updateDocumentPreview();
+        return;
+      }
+
+      // Kumpulkan seluruh identitas siswa yang terbaca login/mengerjakan pada ujian ini
+      const activeIds = new Set();
+      DATA.results
+        .filter(r => String(r.ExamID) === String(examId))
+        .forEach(r => {
+          if (r.StudentID) activeIds.add(String(r.StudentID));
+          if (r.Username) activeIds.add(String(r.Username));
+          if (r.NIS) activeIds.add(String(r.NIS));
+        });
+
+      container.innerHTML = students.map(st => {
+        const sid = String(st.StudentID || st.Username);
+        const name = st.FullName || st.StudentName || st.Username;
+        const clsObj = DATA.classes.find(c => String(c.ClassID) === String(st.ClassID));
+        const clsLabel = clsObj ? ` (${clsObj.ClassName})` : '';
+
+        // Cek apakah siswa terbaca di monitoring ujian
+        const isPresent = activeIds.has(String(st.StudentID || '')) ||
+                          activeIds.has(String(st.Username || '')) ||
+                          activeIds.has(String(st.NIS || ''));
+
+        const isAbsentAuto = !isPresent;
+        if (isAbsentAuto) {
+          ABSENT_MAP[sid] = 'Tanpa Keterangan';
+        }
+
+        return `
+          <div class="student-item ${isAbsentAuto ? 'checked' : ''}" id="item_${sid}" data-name="${name.toLowerCase()}">
+            <label>
+              <input type="checkbox" ${isAbsentAuto ? 'checked' : ''} onchange="toggleAbsent('${sid}', this.checked)">
+              <span>
+                ${name}<small style="color:#64748b; font-weight:400;">${clsLabel}</small>
+                <br><span class="badge-status ${isAbsentAuto ? 'badge-absent' : 'badge-present'}">${isAbsentAuto ? 'Tidak Login' : 'Terbaca Login'}</span>
+              </span>
+            </label>
+            <select class="reason-select" id="reason_${sid}" onchange="changeReason('${sid}', this.value)" ${isAbsentAuto ? '' : 'disabled'}>
+              <option value="Tanpa Keterangan" selected>Alpa</option>
+              <option value="Sakit">Sakit</option>
+              <option value="Izin">Izin</option>
+            </select>
+          </div>
+        `;
+      }).join('');
+
+      updateDocumentPreview();
+    }
+
+    function filterStudentChecklist() {
+      const q = document.getElementById('searchStudent').value.toLowerCase().trim();
+      document.querySelectorAll('.student-item').forEach(el => {
+        const name = el.getAttribute('data-name') || '';
+        el.style.display = name.includes(q) ? 'flex' : 'none';
+      });
+    }
+
+    function toggleAbsent(sid, isChecked) {
+      const itemEl = document.getElementById(`item_${sid}`);
+      const selEl = document.getElementById(`reason_${sid}`);
+      if (isChecked) {
+        ABSENT_MAP[sid] = selEl.value;
+        itemEl.classList.add('checked');
+        selEl.disabled = false;
+      } else {
+        delete ABSENT_MAP[sid];
+        itemEl.classList.remove('checked');
+        selEl.disabled = true;
+      }
+      updateDocumentPreview();
+    }
+
+    function changeReason(sid, val) {
+      if (ABSENT_MAP[sid]) {
+        ABSENT_MAP[sid] = val;
+        updateDocumentPreview();
+      }
+    }
 
     function formatIndoDate(dateStr) {
       if (!dateStr) return { day: '........', full: '........' };
@@ -222,10 +353,7 @@
       const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
       const d = new Date(dateStr + 'T00:00:00');
       if (isNaN(d.getTime())) return { day: '-', full: dateStr };
-      return {
-        day: days[d.getDay()],
-        full: `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`
-      };
+      return { day: days[d.getDay()], full: `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}` };
     }
 
     function updateDocumentPreview() {
@@ -240,6 +368,7 @@
       const examId = document.getElementById('selectExam').value;
       const clsId = document.getElementById('selectClass').value;
       const ex = DATA.exams.find(x => String(x.ExamID) === String(examId));
+      const targetStudents = getTargetStudents();
 
       if (ex) {
         const dt = formatIndoDate(ex.ExamDate);
@@ -249,23 +378,39 @@
         document.getElementById('docSubjectName').textContent = ex.SubjectName;
         document.getElementById('docTimeRange').textContent = `${ex.StartTime} - ${ex.EndTime} ${s.TIMEZONE || 'WIB'} (${ex.DurationMinutes} Menit)`;
 
-        // Hitung peserta berdasarkan kelas yang dipilih atau kelas peserta ujian
         const allowedClassIds = clsId ? [clsId] : String(ex.ClassIDs || '').split(',').map(x => x.trim());
         const classNames = DATA.classes.filter(c => allowedClassIds.includes(String(c.ClassID))).map(c => c.ClassName).join(', ');
-        const totalStudents = DATA.students.filter(st => allowedClassIds.includes(String(st.ClassID))).length;
-        const absent = parseInt(document.getElementById('inputAbsent').value, 10) || 0;
-        const present = Math.max(0, totalStudents - absent);
+        
+        const totalStudents = targetStudents.length;
+        const absentIds = Object.keys(ABSENT_MAP);
+        const absentCount = absentIds.length;
+        const presentCount = Math.max(0, totalStudents - absentCount);
 
+        document.getElementById('badgeAbsentCount').textContent = absentCount;
         document.getElementById('docClassName').textContent = classNames || '-';
         document.getElementById('docTotalStudents').textContent = totalStudents;
-        document.getElementById('docPresentStudents').textContent = present;
-        document.getElementById('docAbsentStudents').textContent = absent;
+        document.getElementById('docPresentStudents').textContent = presentCount;
+        document.getElementById('docAbsentStudents').textContent = absentCount;
+
+        // Susun catatan beserta daftar nama siswa yang tidak hadir
+        let notesOutput = document.getElementById('inputNotes').value.trim();
+        if (absentCount > 0) {
+          const absentDetails = absentIds.map((sid, idx) => {
+            const st = targetStudents.find(x => String(x.StudentID || x.Username) === sid);
+            const stName = st ? (st.FullName || st.StudentName || st.Username) : sid;
+            const stNis = st && st.NIS ? ` - NIS: ${st.NIS}` : '';
+            return `${idx + 1}. ${stName}${stNis} (${ABSENT_MAP[sid]})`;
+          }).join('\n');
+          notesOutput += `\n\nDaftar Peserta Tidak Hadir:\n${absentDetails}`;
+        } else {
+          notesOutput += `\nDaftar Peserta Tidak Hadir: Nihil (Semua peserta hadir).`;
+        }
+        document.getElementById('docNotes').textContent = notesOutput;
       }
 
       document.getElementById('docRoom').textContent = document.getElementById('inputRoom').value || '-';
       document.getElementById('docProctorName').textContent = document.getElementById('inputProctorName').value || '........................................';
       document.getElementById('docProctorNip').textContent = document.getElementById('inputProctorNip').value || '-';
-      document.getElementById('docNotes').textContent = document.getElementById('inputNotes').value || '-';
     }
   </script>
 </body>
