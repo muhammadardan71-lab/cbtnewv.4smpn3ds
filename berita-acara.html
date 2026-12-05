@@ -231,7 +231,20 @@ F<!DOCTYPE html>
     </table>
 
     <p style="font-size: 11.5pt; font-weight: bold;">Daftar Peserta Tidak Hadir:</p>
-    <div class="absent-doc-box" id="docAbsentList">Nihil (Semua peserta hadir).</div>
+    <table class="absent-table">
+      <thead>
+        <tr>
+          <th style="width: 45px;">No.</th>
+          <th>Nama Peserta (NIS)</th>
+          <th style="width: 190px;">Keterangan</th>
+        </tr>
+      </thead>
+      <tbody id="docAbsentTableBody">
+        <tr>
+          <td colspan="3" style="text-align:center;">Nihil (Semua peserta hadir).</td>
+        </tr>
+      </tbody>
+    </table>
 
     <p style="font-size: 11.5pt; font-weight: bold;">Catatan Selama Pelaksanaan Ujian:</p>
     <div class="catatan-box" id="docNotes"></div>
@@ -520,20 +533,28 @@ F<!DOCTYPE html>
         document.getElementById('docPresentStudents').textContent = presentCount;
         document.getElementById('docAbsentStudents').textContent = absentCount;
 
-        const absentBoxEl = document.getElementById('docAbsentList');
+        const absentTbody = document.getElementById('docAbsentTableBody');
         if (absentCount > 0) {
-          const listHtml = absentIds.map((sid, idx) => {
+          absentTbody.innerHTML = absentIds.map((sid, idx) => {
             const st = targetStudents.find(x => getStudentKey(x) === sid);
             const stName = st ? getStudentDisplayName(st) : sid;
             const stNis = st ? getStudentNis(st) : '';
             const nisText = stNis ? ` (${stNis})` : '';
-            return `<div>${idx + 1}. <strong>${stName}</strong>${nisText} — <em>${ABSENT_MAP[sid]}</em></div>`;
+            return `
+              <tr>
+                <td style="text-align:center;">${idx + 1}</td>
+                <td><strong>${stName}</strong>${nisText}</td>
+                <td style="text-align:center;">${ABSENT_MAP[sid]}</td>
+              </tr>
+            `;
           }).join('');
-          absentBoxEl.innerHTML = listHtml;
         } else {
-          absentBoxEl.textContent = 'Nihil (Semua peserta hadir).';
+          absentTbody.innerHTML = `
+            <tr>
+              <td colspan="3" style="text-align:center;">Nihil (Semua peserta hadir).</td>
+            </tr>
+          `;
         }
-      }
 
       document.getElementById('docRoom').textContent = document.getElementById('inputRoom').value || '-';
       document.getElementById('docProctorName').textContent = document.getElementById('inputProctorName').value || '........................................';
