@@ -5063,7 +5063,8 @@ let CUSTOM_KOP_SURAT_DATA_URL = localStorage.getItem('CBT_CUSTOM_KOP_SURAT') || 
    function generateAttendanceSheetPreview() {
       const examId = document.getElementById('printAttExamSelect').value;
       const clsId = document.getElementById('printAttClassSelect').value;
-
+      const proctorName = (document.getElementById('printAttProctorName')?.value || '').trim();
+      const proctorNip = (document.getElementById('printAttProctorNip')?.value || '').trim();
       if (!examId) {
         showToast('Silakan pilih Jadwal Ujian terlebih dahulu!', 'warning');
         return;
@@ -5129,33 +5130,39 @@ let CUSTOM_KOP_SURAT_DATA_URL = localStorage.getItem('CBT_CUSTOM_KOP_SURAT') || 
       document.getElementById('printArea').innerHTML = `
         <div style="font-family:'Times New Roman', Times, serif; color:#000;">
           
-          <!-- KOP SURAT RESMI KEREN -->
-          <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:4px double #0f172a; padding-bottom:12px; margin-bottom:16px;">
-            <div style="width:76px; text-align:center;">
-              <img src="${escapeHtml(schoolLogo)}" alt="Logo Sekolah" style="width:68px; height:68px; object-fit:contain;">
+          <!-- KOP SURAT (CUSTOM UPLOAD ATAU BAWAAN) -->
+          ${CUSTOM_KOP_SURAT_DATA_URL ? `
+            <div style="margin-bottom:14px; text-align:center;">
+              <img src="${CUSTOM_KOP_SURAT_DATA_URL}" alt="Kop Surat" style="width:100%; max-height:145px; object-fit:contain; display:block; margin:0 auto;">
             </div>
-            <div style="flex:1; text-align:center; padding:0 10px;">
-              <div style="font-size:12px; font-weight:bold; letter-spacing:1px; text-transform:uppercase; color:#1e293b;">
-                PEMERINTAH KABUPATEN HULU SUNGAI SELATAN
+          ` : `
+            <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:4px double #0f172a; padding-bottom:12px; margin-bottom:16px;">
+              <div style="width:76px; text-align:center;">
+                <img src="${escapeHtml(schoolLogo)}" alt="Logo Sekolah" style="width:68px; height:68px; object-fit:contain;">
               </div>
-              <div style="font-size:13px; font-weight:bold; letter-spacing:0.5px; text-transform:uppercase; color:#1e293b;">
-                DINAS PENDIDIKAN DAN KEBUDAYAAN
+              <div style="flex:1; text-align:center; padding:0 10px;">
+                <div style="font-size:12px; font-weight:bold; letter-spacing:1px; text-transform:uppercase; color:#1e293b;">
+                  PEMERINTAH KABUPATEN HULU SUNGAI SELATAN
+                </div>
+                <div style="font-size:13px; font-weight:bold; letter-spacing:0.5px; text-transform:uppercase; color:#1e293b;">
+                  DINAS PENDIDIKAN DAN KEBUDAYAAN
+                </div>
+                <div style="font-size:17px; font-weight:900; text-transform:uppercase; color:#0f172a; margin:2px 0;">
+                  ${escapeHtml(schoolName)}
+                </div>
+                <div style="font-size:10.5px; font-style:italic; color:#334155;">
+                  ${escapeHtml(schoolAddress)}
+                </div>
               </div>
-              <div style="font-size:17px; font-weight:900; text-transform:uppercase; color:#0f172a; margin:2px 0;">
-                ${escapeHtml(schoolName)}
-              </div>
-              <div style="font-size:10.5px; font-style:italic; color:#334155;">
-                ${escapeHtml(schoolAddress)}
+              <div style="width:76px; text-align:center;">
+                <div style="border:1.5px solid #0f172a; border-radius:6px; padding:5px 4px; background:#f8fafc;">
+                  <div style="font-size:8px; font-weight:bold; color:#475569;">DOKUMEN</div>
+                  <div style="font-size:12px; font-weight:900; color:#0f172a;">CBT</div>
+                  <div style="font-size:8px; font-weight:bold; color:#1d4ed8;">RESMI</div>
+                </div>
               </div>
             </div>
-            <div style="width:76px; text-align:center;">
-              <div style="border:1.5px solid #0f172a; border-radius:6px; padding:5px 4px; background:#f8fafc;">
-                <div style="font-size:8px; font-weight:bold; color:#475569;">DOKUMEN</div>
-                <div style="font-size:12px; font-weight:900; color:#0f172a;">CBT</div>
-                <div style="font-size:8px; font-weight:bold; color:#1d4ed8;">RESMI</div>
-              </div>
-            </div>
-          </div>
+          `}
 
           <!-- JUDUL DOKUMEN BERBINGKAI -->
           <div style="text-align:center; margin-bottom:16px;">
@@ -5236,12 +5243,15 @@ let CUSTOM_KOP_SURAT_DATA_URL = localStorage.getItem('CBT_CUSTOM_KOP_SURAT') || 
             </div>
 
             <!-- Pengawas Ruang -->
-            <div style="text-align:center; width:200px;">
+            <div style="text-align:center; width:220px;">
               <div>&nbsp;</div>
               <div style="font-weight:bold;">Pengawas Ruang,</div>
               <div style="height:58px;"></div>
-              <div>( ________________________ )</div>
-              <div style="font-size:11px;">NIP. ....................................</div>
+              ${proctorName
+                ? `<div style="text-decoration:underline;"><strong>${escapeHtml(proctorName)}</strong></div>`
+                : `<div>( ________________________ )</div>`
+              }
+              <div style="font-size:11px;">NIP. ${proctorNip ? escapeHtml(proctorNip) : '....................................'}</div>
             </div>
 
             <!-- Kepala Sekolah -->
