@@ -1585,7 +1585,7 @@
           </div>
         </section>
 
-        <!-- ==================== TAB 14: CETAK KARTU PESERTA & DAFTAR HADIR ==================== -->
+       <!-- ==================== TAB 14: CETAK KARTU PESERTA & DAFTAR HADIR ==================== -->
         <section id="tabPrintAdmin" class="teacher-tab hidden">
           <div class="page-header no-print">
             <div class="page-title">
@@ -1622,6 +1622,24 @@
                   <option value="">-- Semua Kelas --</option>
                 </select>
               </div>
+              <div class="form-grid" style="gap:10px;">
+                <div class="form-group" style="margin-bottom:8px;">
+                  <label>Nama Pengawas Ruang</label>
+                  <input type="text" id="printAttProctorName" class="form-control" placeholder="Contoh: Ahmad Fauzi, S.Pd.">
+                </div>
+                <div class="form-group" style="margin-bottom:8px;">
+                  <label>NIP Pengawas Ruang</label>
+                  <input type="text" id="printAttProctorNip" class="form-control" placeholder="Contoh: 198504122010011008">
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Upload Gambar Kop Surat (Opsional - Menggantikan Kop Default)</label>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <input type="file" id="printAttKopInput" class="form-control" accept="image/*" onchange="handleUploadKopSurat(event)">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="clearCustomKopSurat()" title="Hapus Kop Custom">Reset</button>
+                </div>
+                <small id="kopStatusText" style="color:var(--text-muted); font-size:11px;">Menggunakan kop surat otomatis dari Identitas Sekolah.</small>
+              </div>
               <button class="btn btn-success btn-block" onclick="generateAttendanceSheetPreview()">
                 <i class="fa-solid fa-eye"></i> Tampilkan Preview Daftar Hadir
               </button>
@@ -1642,7 +1660,6 @@
       </main>
     </div>
   </div>
-
   <!-- =====================================================================
        3. VIEW: DASHBOARD SISWA
        ===================================================================== -->
@@ -5016,7 +5033,33 @@
       document.getElementById('printArea').innerHTML = html;
       document.getElementById('printPreviewWrapper').classList.remove('hidden');
     }
+let CUSTOM_KOP_SURAT_DATA_URL = localStorage.getItem('CBT_CUSTOM_KOP_SURAT') || '';
 
+    function handleUploadKopSurat(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        CUSTOM_KOP_SURAT_DATA_URL = e.target.result;
+        try {
+          localStorage.setItem('CBT_CUSTOM_KOP_SURAT', CUSTOM_KOP_SURAT_DATA_URL);
+        } catch (err) {}
+        const statusEl = document.getElementById('kopStatusText');
+        if (statusEl) statusEl.innerHTML = `<span style="color:var(--success); font-weight:600;">✓ Kop surat siap digunakan (${escapeHtml(file.name)})</span>`;
+        showToast('Gambar kop surat berhasil dimuat!', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearCustomKopSurat() {
+      CUSTOM_KOP_SURAT_DATA_URL = '';
+      localStorage.removeItem('CBT_CUSTOM_KOP_SURAT');
+      const inp = document.getElementById('printAttKopInput');
+      if (inp) inp.value = '';
+      const statusEl = document.getElementById('kopStatusText');
+      if (statusEl) statusEl.textContent = 'Menggunakan kop surat otomatis dari Identitas Sekolah.';
+      showToast('Kop surat dikembalikan ke format bawaan.', 'info');
+    }
    function generateAttendanceSheetPreview() {
       const examId = document.getElementById('printAttExamSelect').value;
       const clsId = document.getElementById('printAttClassSelect').value;
