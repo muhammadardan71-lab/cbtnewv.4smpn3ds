@@ -691,12 +691,17 @@
       gap: 14px;
     }
     .exam-card-item {
-      border: 1.5px solid #0f172a;
-      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+      border: 1.5px solid #1e3a8a;
+      border-top: 5px solid #1d4ed8;
+      border-radius: 10px;
       padding: 14px;
-      background: #fff;
+      background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 55%, #e0efff 100%);
       page-break-inside: avoid;
       break-inside: avoid;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
     }
 
     @media print {
