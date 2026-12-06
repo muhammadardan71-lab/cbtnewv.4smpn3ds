@@ -5071,8 +5071,7 @@
       document.getElementById('printArea').innerHTML = html;
       document.getElementById('printPreviewWrapper').classList.remove('hidden');
     }
-    
-let CUSTOM_KOP_SURAT_DATA_URL = localStorage.getItem('CBT_CUSTOM_KOP_SURAT') || '';
+    let CUSTOM_KOP_SURAT_DATA_URL = localStorage.getItem('CBT_CUSTOM_KOP_SURAT') || '';
 
     function handleUploadKopSurat(event) {
       const file = event.target.files[0];
@@ -5120,7 +5119,7 @@ let CUSTOM_KOP_SURAT_DATA_URL = localStorage.getItem('CBT_CUSTOM_KOP_SURAT') || 
       list.sort((a, b) => {
         const kA = String(a.ClassName || '').localeCompare(String(b.ClassName || ''));
         return kA !== 0 ? kA : String(a.FullName || '').localeCompare(String(b.FullName || ''));
-      });
+      })
 
       const s = STATE.settings || {};
       const tzLabel = s.TIMEZONE || 'WITA';
