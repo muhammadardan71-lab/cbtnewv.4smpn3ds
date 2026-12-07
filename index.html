@@ -2380,6 +2380,41 @@
       showToast('Selamat datang, ' + STATE.session.FullName + '!', 'success');
       routeByRole();
     }
+    
+async function handleLoginSubmit(e) {
+      e.preventDefault();
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+
+      if (!username || !password) {
+        showToast('Username dan Password wajib diisi.', 'warning');
+        return;
+      }
+
+      const res = await callBackend('loginUser', [username, password], 'Memverifikasi akun ke server...');
+      if (!res || !res.success) {
+        showToast((res && res.message) ? res.message : 'Login gagal. Periksa kembali Username & Password Anda.', 'error');
+        return;
+      }
+
+      STATE.token = res.token;
+      STATE.session = res.user;
+      localStorage.setItem('CBT_PRO_SESSION_TOKEN', res.token);
+
+      document.getElementById('loginView').classList.add('hidden');
+
+      if (res.user.Role === 'TEACHER') {
+        document.getElementById('teacherAppView').classList.remove('hidden');
+        document.getElementById('teacherProfileInfo').innerHTML = `
+          <strong>${escapeHtml(res.user.FullName)}</strong><br>
+          <span>(${res.user.IsAdmin ? 'Administrator' : 'Guru Mapel'})</span>
+        `;
+        await refreshTeacherData();
+      } else {
+        document.getElementById('studentDashboardView').classList.remove('hidden');
+        document.getElementById('studentHeaderIdentity').textContent = `${res.user.FullName} (${res.user.NIS} - ${res.user.ClassName})`;
+        await loadStudentDashboard();
+      }
 
     async function handleLogout() {
       _cheatListenerActive = false;
