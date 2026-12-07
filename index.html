@@ -861,13 +861,8 @@
               <button class="btn btn-success" onclick="switchTeacherTab('tabExams')">
                 <i class="fa-solid fa-plus"></i> Buat Jadwal Ujian
               </button>
-              <!-- TOMBOL BERITA ACARA YANG SUDAH ADA -->
-              <a href="berita-acara.html" class="btn btn-outline" style="text-decoration:none;">
-                <i class="fa-solid fa-file-signature"></i> Berita Acara
-              </a>
-
+        </div>
       </header>
-
       <main class="content-container">
 
         <!-- ==================== TAB 1: DASHBOARD GURU ==================== -->
@@ -1590,16 +1585,17 @@
           </div>
         </section>
 
-       <!-- ==================== TAB 14: CETAK KARTU PESERTA & DAFTAR HADIR ==================== -->
+       <!-- ==================== TAB 14: CETAK KARTU PESERTA, DAFTAR HADIR & BERITA ACARA ==================== -->
         <section id="tabPrintAdmin" class="teacher-tab hidden">
           <div class="page-header no-print">
             <div class="page-title">
-              <h1>Cetak Kartu Peserta & Daftar Hadir Ujian</h1>
+              <h1>Cetak Kartu Peserta, Daftar Hadir & Berita Acara</h1>
               <p>Siapkan dokumen administrasi pelaksanaan ujian siap cetak (Format Kertas A4).</p>
             </div>
           </div>
 
           <div class="form-grid no-print">
+            <!-- KOLOM 1: KARTU PESERTA -->
             <div class="card">
               <div class="card-title" style="margin-bottom:14px;"><i class="fa-solid fa-id-card" style="color:var(--primary);"></i> Cetak Kartu Peserta Ujian</div>
               <div class="form-group">
@@ -1613,16 +1609,17 @@
               </button>
             </div>
 
+            <!-- KOLOM 2: DAFTAR HADIR & BERITA ACARA -->
             <div class="card">
-              <div class="card-title" style="margin-bottom:14px;"><i class="fa-solid fa-clipboard-user" style="color:var(--success);"></i> Cetak Daftar Hadir Siswa</div>
+              <div class="card-title" style="margin-bottom:14px;"><i class="fa-solid fa-clipboard-user" style="color:var(--success);"></i> Cetak Daftar Hadir & Berita Acara</div>
               <div class="form-group">
-                <label>Pilih Jadwal Ujian</label>
+                <label>Pilih Jadwal Ujian *</label>
                 <select id="printAttExamSelect" class="form-control">
                   <option value="">-- Pilih Ujian --</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Pilih Kelas</label>
+                <label>Pilih Kelas / Ruang</label>
                 <select id="printAttClassSelect" class="form-control">
                   <option value="">-- Semua Kelas --</option>
                 </select>
@@ -1637,6 +1634,23 @@
                   <input type="text" id="printAttProctorNip" class="form-control" placeholder="Contoh: 198504122010011008">
                 </div>
               </div>
+
+              <!-- Input Khusus Berita Acara -->
+              <div class="form-grid" style="gap:10px;">
+                <div class="form-group" style="margin-bottom:8px;">
+                  <label>Jml Hadir (Opsional u/ Berita Acara)</label>
+                  <input type="number" id="printBaPresentCount" class="form-control" placeholder="Kosongkan jika diisi manual">
+                </div>
+                <div class="form-group" style="margin-bottom:8px;">
+                  <label>Jml Tidak Hadir (Opsional)</label>
+                  <input type="number" id="printBaAbsentCount" class="form-control" placeholder="Kosongkan jika diisi manual">
+                </div>
+              </div>
+              <div class="form-group" style="margin-bottom:10px;">
+                <label>Catatan Kejadian Selama Ujian (Khusus Berita Acara)</label>
+                <input type="text" id="printBaNotes" class="form-control" placeholder="Contoh: Ujian berjalan dengan tertib, aman, dan lancar.">
+              </div>
+
               <div class="form-group">
                 <label>Upload Gambar Kop Surat (Opsional - Menggantikan Kop Default)</label>
                 <div style="display:flex; gap:8px; align-items:center;">
@@ -1645,9 +1659,15 @@
                 </div>
                 <small id="kopStatusText" style="color:var(--text-muted); font-size:11px;">Menggunakan kop surat otomatis dari Identitas Sekolah.</small>
               </div>
-              <button class="btn btn-success btn-block" onclick="generateAttendanceSheetPreview()">
-                <i class="fa-solid fa-eye"></i> Tampilkan Preview Daftar Hadir
-              </button>
+
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:12px;">
+                <button class="btn btn-success" onclick="generateAttendanceSheetPreview()">
+                  <i class="fa-solid fa-eye"></i> Preview Daftar Hadir
+                </button>
+                <button class="btn btn-warning" onclick="generateBeritaAcaraPreview()">
+                  <i class="fa-solid fa-file-signature"></i> Preview Berita Acara
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1661,7 +1681,6 @@
             <div id="printArea"></div>
           </div>
         </section>
-
       </main>
     </div>
   </div>
@@ -5277,6 +5296,174 @@ function generateExamCardsPreview() {
             </div>
 
           </div>
+        </div>
+      `;
+      document.getElementById('printPreviewWrapper').classList.remove('hidden');
+    }
+    function generateBeritaAcaraPreview() {
+      const examId = document.getElementById('printAttExamSelect').value;
+      const clsId = document.getElementById('printAttClassSelect').value;
+      const proctorName = (document.getElementById('printAttProctorName')?.value || '').trim();
+      const proctorNip = (document.getElementById('printAttProctorNip')?.value || '').trim();
+      const presentCount = (document.getElementById('printBaPresentCount')?.value || '').trim();
+      const absentCount = (document.getElementById('printBaAbsentCount')?.value || '').trim();
+      const baNotes = (document.getElementById('printBaNotes')?.value || '').trim();
+
+      if (!examId) {
+        showToast('Silakan pilih Jadwal Ujian terlebih dahulu!', 'warning');
+        return;
+      }
+
+      const ex = STATE.master.exams.find(e => String(e.ExamID) === String(examId));
+      const list = STATE.master.students.filter(s => !clsId || String(s.ClassID) === String(clsId));
+      const s = STATE.settings || {};
+      const tzLabel = s.TIMEZONE || 'WITA';
+      const schoolLogo = s.SCHOOL_LOGO || 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_Tut_Wuri_Handayani.png/240px-Logo_Tut_Wuri_Handayani.png';
+      const schoolName = s.SCHOOL_NAME || 'SMP NEGERI 3 DAHA SELATAN';
+      const schoolAddress = s.SCHOOL_ADDRESS || 'Kec. Daha Selatan, Kab. Hulu Sungai Selatan, Kalimantan Selatan';
+      const academicYear = s.ACADEMIC_YEAR || '2026/2027';
+      const semester = s.SEMESTER || 'Ganjil';
+
+      let classLabel = 'Semua Kelas';
+      if (clsId) {
+        const clsObj = (STATE.master.classes || []).find(c => String(c.ClassID) === String(clsId));
+        classLabel = clsObj ? clsObj.ClassName : (list[0]?.ClassName || clsId);
+      }
+
+      let dayName = '....................';
+      let dateNum = '......';
+      let monthName = '....................';
+      let yearNum = '2026';
+      let formattedDate = ex && ex.ExamDate ? ex.ExamDate : '-';
+
+      if (ex && ex.ExamDate) {
+        const d = new Date(ex.ExamDate);
+        if (!isNaN(d.getTime())) {
+          dayName = d.toLocaleDateString('id-ID', { weekday: 'long' });
+          dateNum = d.toLocaleDateString('id-ID', { day: 'numeric' });
+          monthName = d.toLocaleDateString('id-ID', { month: 'long' });
+          yearNum = d.toLocaleDateString('id-ID', { year: 'numeric' });
+          formattedDate = `${dateNum} ${monthName} ${yearNum}`;
+        }
+      }
+
+      document.getElementById('printArea').innerHTML = `
+        <div style="font-family:'Times New Roman', Times, serif; color:#000; line-height:1.6; padding:10px 18px;">
+          
+          <!-- KOP SURAT -->
+          ${CUSTOM_KOP_SURAT_DATA_URL ? `
+            <div style="width:100%; margin-bottom:14px;">
+              <img src="${CUSTOM_KOP_SURAT_DATA_URL}" alt="Kop Surat" style="width:100%; height:auto; display:block;">
+            </div>
+          ` : `
+            <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:4px double #0f172a; padding-bottom:12px; margin-bottom:18px;">
+              <div style="width:76px; text-align:center;">
+                <img src="${escapeHtml(schoolLogo)}" alt="Logo Sekolah" style="width:68px; height:68px; object-fit:contain;">
+              </div>
+              <div style="flex:1; text-align:center; padding:0 10px;">
+                <div style="font-size:12px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;">PEMERINTAH KABUPATEN HULU SUNGAI SELATAN</div>
+                <div style="font-size:13px; font-weight:bold; letter-spacing:0.5px; text-transform:uppercase;">DINAS PENDIDIKAN DAN KEBUDAYAAN</div>
+                <div style="font-size:17px; font-weight:900; text-transform:uppercase; margin:2px 0;">${escapeHtml(schoolName)}</div>
+                <div style="font-size:10.5px; font-style:italic;">${escapeHtml(schoolAddress)}</div>
+              </div>
+              <div style="width:76px; text-align:center;">
+                <div style="border:1.5px solid #0f172a; border-radius:6px; padding:5px 4px; background:#f8fafc;">
+                  <div style="font-size:8px; font-weight:bold;">DOKUMEN</div>
+                  <div style="font-size:12px; font-weight:900;">CBT</div>
+                  <div style="font-size:8px; font-weight:bold; color:#1d4ed8;">RESMI</div>
+                </div>
+              </div>
+            </div>
+          `}
+
+          <!-- JUDUL BERITA ACARA -->
+          <div style="text-align:center; margin-bottom:20px;">
+            <h2 style="font-size:15px; margin:0; font-weight:bold; text-decoration:underline; text-transform:uppercase;">
+              BERITA ACARA PELAKSANAAN UJIAN BERBASIS KOMPUTER (CBT)
+            </h2>
+            <div style="font-size:12.5px; font-weight:bold; margin-top:4px; text-transform:uppercase;">
+              TAHUN PELAJARAN ${escapeHtml(academicYear)} — SEMESTER ${escapeHtml(semester)}
+            </div>
+          </div>
+
+          <!-- PARAGRAF PEMBUKA -->
+          <p style="font-size:13px; text-align:justify; margin-bottom:14px;">
+            Pada hari ini <strong>${escapeHtml(dayName)}</strong> tanggal <strong>${escapeHtml(dateNum)}</strong> bulan <strong>${escapeHtml(monthName)}</strong> tahun <strong>${escapeHtml(yearNum)}</strong>, telah diselenggarakan kegiatan <strong>${ex ? escapeHtml(ex.ExamTitle) : 'Ujian Berbasis Komputer'}</strong> bertempat di <strong>${escapeHtml(schoolName)}</strong>, dengan rincian pelaksanaan sebagai berikut:
+          </p>
+
+          <!-- RINCIAN PELAKSANAAN -->
+          <table style="width:100%; font-size:13px; margin-bottom:16px; border-collapse:collapse;">
+            <tr>
+              <td style="width:32%; padding:4px 0;">1. Mata Pelajaran</td>
+              <td style="width:3%;">:</td>
+              <td><strong>${ex ? escapeHtml(ex.SubjectName) : '-'}</strong></td>
+            </tr>
+            <tr>
+              <td style="padding:4px 0;">2. Kelas / Ruang Ujian</td>
+              <td>:</td>
+              <td><strong>${escapeHtml(classLabel)}</strong></td>
+            </tr>
+            <tr>
+              <td style="padding:4px 0;">3. Waktu Pelaksanaan</td>
+              <td>:</td>
+              <td>Pukul ${ex ? `${escapeHtml(ex.StartTime)} s.d. ${escapeHtml(ex.EndTime)} ${escapeHtml(tzLabel)}` : '-'} (${ex ? ex.DurationMinutes : '-'} Menit)</td>
+            </tr>
+            <tr>
+              <td style="padding:4px 0;">4. Jumlah Peserta Seharusnya</td>
+              <td>:</td>
+              <td><strong>${list.length}</strong> orang siswa</td>
+            </tr>
+            <tr>
+              <td style="padding:4px 0;">5. Jumlah Peserta Hadir</td>
+              <td>:</td>
+              <td><strong>${presentCount !== '' ? escapeHtml(presentCount) : '..........'}</strong> orang siswa</td>
+            </tr>
+            <tr>
+              <td style="padding:4px 0;">6. Jumlah Peserta Tidak Hadir</td>
+              <td>:</td>
+              <td><strong>${absentCount !== '' ? escapeHtml(absentCount) : '..........'}</strong> orang siswa</td>
+            </tr>
+            <tr>
+              <td style="padding:4px 0;">7. Nama Pengawas Ruang</td>
+              <td>:</td>
+              <td><strong>${proctorName ? escapeHtml(proctorName) : '........................................................'}</strong></td>
+            </tr>
+          </table>
+
+          <!-- CATATAN KEJADIAN -->
+          <div style="font-size:13px; margin-bottom:16px;">
+            <div style="font-weight:bold; margin-bottom:6px;">8. Catatan Kejadian Selama Ujian Berlangsung:</div>
+            <div style="border:1px solid #0f172a; min-height:75px; padding:10px 12px; border-radius:4px; background:#fafafa;">
+              ${baNotes ? escapeHtml(baNotes) : 'Ujian berlangsung dengan tertib, aman, dan lancar tanpa kendala teknis yang berarti.'}
+            </div>
+          </div>
+
+          <p style="font-size:13px; text-align:justify; margin-bottom:26px;">
+            Demikian Berita Acara pelaksanaan ujian ini dibuat dengan sesungguhnya untuk dapat dipergunakan sebagaimana mestinya.
+          </p>
+
+          <!-- TANDA TANGAN -->
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-top:20px; page-break-inside:avoid;">
+            <div style="text-align:center; width:240px;">
+              <div>Mengetahui,</div>
+              <div style="font-weight:bold;">Kepala Sekolah</div>
+              <div style="height:65px;"></div>
+              <div style="text-decoration:underline;"><strong>${escapeHtml(s.PRINCIPAL_NAME || '...........................................')}</strong></div>
+              <div style="font-size:12px;">NIP. ${escapeHtml(s.PRINCIPAL_NIP || '....................................')}</div>
+            </div>
+
+            <div style="text-align:center; width:240px;">
+              <div>Daha Selatan, ${escapeHtml(formattedDate)}</div>
+              <div style="font-weight:bold;">Pengawas Ruang</div>
+              <div style="height:65px;"></div>
+              ${proctorName
+                ? `<div style="text-decoration:underline;"><strong>${escapeHtml(proctorName)}</strong></div>`
+                : `<div>( ........................................... )</div>`
+              }
+              <div style="font-size:12px;">NIP. ${proctorNip ? escapeHtml(proctorNip) : '....................................'}</div>
+            </div>
+          </div>
+
         </div>
       `;
       document.getElementById('printPreviewWrapper').classList.remove('hidden');
