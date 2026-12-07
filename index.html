@@ -5001,7 +5001,7 @@
       }
 
     /* =====================================================================
-       MODUL TAMBAHAN: MATHJAX, KECURANGAN PINDAH TAB, MONITORING, CETAK, & PREVIEW REALTIME
+       MODUL LENGKAP: MATHJAX, MONITORING, CETAK KARTU/DAFTAR HADIR/BERITA ACARA, & KEAMANAN LAYAR
        ===================================================================== */
 
     function renderMathJax(el) {
@@ -5010,10 +5010,55 @@
       }
     }
 
-    /* --- DETEKSI KECURANGAN PINDAH TAB (SISWA) --- */
+    /* --- DETEKSI KECURANGAN PINDAH TAB & KEAMANAN LAYAR (SISWA) --- */
     let _cheatCount = 0;
     let _cheatListenerActive = false;
     let _lastCheatTimestamp = 0;
+    let _initialExamScreenWidth = 0;
+    let _initialExamScreenHeight = 0;
+
+    function activateExamSecurityLock() {
+      document.body.classList.add('exam-lock-active');
+      _initialExamScreenWidth = window.innerWidth;
+      _initialExamScreenHeight = window.innerHeight;
+      requestBrowserFullscreen();
+    }
+
+    function deactivateExamSecurityLock() {
+      document.body.classList.remove('exam-lock-active');
+      const curtain = document.getElementById('examSecurityCurtain');
+      if (curtain) curtain.classList.add('hidden');
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function requestBrowserFullscreen() {
+      const elem = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (elem.requestFullscreen) elem.requestFullscreen().catch(() => {});
+        else if (elem.webkitRequestFullscreen) elem.webkitRequestFullscreen();
+        else if (elem.msRequestFullscreen) elem.msRequestFullscreen();
+      }
+    }
+
+    function showSecurityCurtain(reasonText) {
+      if (!_cheatListenerActive || STATE.examRunner.isPreview) return;
+      const curtain = document.getElementById('examSecurityCurtain');
+      const reasonEl = document.getElementById('examSecurityReason');
+      if (reasonEl && reasonText) reasonEl.textContent = reasonText;
+      if (curtain) curtain.classList.remove('hidden');
+    }
+
+    function resumeExamFullscreenLock() {
+      requestBrowserFullscreen();
+      setTimeout(() => {
+        _initialExamScreenWidth = window.innerWidth;
+        _initialExamScreenHeight = window.innerHeight;
+        const curtain = document.getElementById('examSecurityCurtain');
+        if (curtain) curtain.classList.add('hidden');
+      }, 300);
+    }
 
     function handleExamCheatEvent(reason) {
       if (!_cheatListenerActive || !STATE.examRunner.participantId) return;
@@ -5048,7 +5093,61 @@
       showToast(`PERINGATAN KECURANGAN (#${_cheatCount}${maxCheat > 0 ? '/' + maxCheat : ''}): Anda terdeteksi ${reason.replace(/_/g, ' ')}! Aktivitas ini dicatat ke Admin.`, 'error');
     }
 
-document.addEventListener('visibilitychange', () => {
+    document.addEventListener('contextmenu', (e) => {
+      if (_cheatListenerActive && !STATE.examRunner.isPreview) e.preventDefault();
+    });
+
+    ['copy', 'cut', 'paste', 'dragstart'].forEach(evtName => {
+      document.addEventListener(evtName, (e) => {
+        if (_cheatListenerActive && !STATE.examRunner.isPreview) {
+          e.preventDefault();
+          showToast('Fitur Copy / Paste dinonaktifkan selama ujian berlangsung!', 'warning');
+        }
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!_cheatListenerActive || STATE.examRunner.isPreview) return;
+      if (e.key === 'PrintScreen' || e.keyCode === 44) {
+        e.preventDefault();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText('').catch(() => {});
+        }
+        showSecurityCurtain('Percobaan mengambil Screenshot (PrintScreen) terdeteksi dan diblokir!');
+        handleExamCheatEvent('PERCOBAAN_SCREENSHOT');
+        return;
+      }
+      if (
+        (e.ctrlKey && ['c', 'v', 'x', 'a', 'u', 's', 'p'].includes(e.key.toLowerCase())) ||
+        (e.metaKey && ['c', 'v', 'x', 'a', 's', 'p'].includes(e.key.toLowerCase())) ||
+        e.key === 'F12' ||
+        (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(e.key.toLowerCase()))
+      ) {
+        e.preventDefault();
+        showToast('Pintasan keyboard dinonaktifkan selama ujian!', 'warning');
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      if (_cheatListenerActive && !STATE.examRunner.isPreview && !document.fullscreenElement) {
+        showSecurityCurtain('Anda keluar dari Mode Layar Penuh (Fullscreen)! Klik tombol di bawah untuk mengunci kembali layar ujian.');
+        handleExamCheatEvent('KELUAR_MODE_FULLSCREEN');
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (!_cheatListenerActive || STATE.examRunner.isPreview) return;
+      if (_initialExamScreenWidth > 0 && _initialExamScreenHeight > 0) {
+        const widthDrop = window.innerWidth < (_initialExamScreenWidth * 0.8);
+        const heightDrop = window.innerHeight < (_initialExamScreenHeight * 0.75);
+        if (widthDrop || heightDrop) {
+          showSecurityCurtain('Terdeteksi perubahan ukuran layar (Split Screen / Aplikasi Mengambang)! Tutup aplikasi lain dan kembali ke layar penuh.');
+          handleExamCheatEvent('APLIKASI_MENGAMBANG_ATAU_SPLIT_SCREEN');
+        }
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
       if (document.hidden && _cheatListenerActive) {
         showSecurityCurtain('Anda terdeteksi meninggalkan halaman ujian atau membuka aplikasi lain!');
         handleExamCheatEvent('PINDAH_TAB_ATAU_MINIMIZE');
@@ -5105,7 +5204,7 @@ document.addEventListener('visibilitychange', () => {
     function openCheatLogDetailModal(idx) {
       const m = (window._monitoringCache || [])[idx];
       if (!m) return;
-      const listHtml = (m.CheatDetails || []).map((log, i) => `<li style="margin-bottom:6px;">${escapeHtml(log)}</li>`).join('');
+      const listHtml = (m.CheatDetails || []).map((log) => `<li style="margin-bottom:6px;">${escapeHtml(log)}</li>`).join('');
       openUniversalModal(
         'Riwayat Pelanggaran Pindah Tab — ' + escapeHtml(m.StudentName),
         `<div style="font-size:13.5px;">
@@ -5130,7 +5229,7 @@ document.addEventListener('visibilitychange', () => {
       }
     }
 
-    /* --- CETAK KARTU PESERTA & DAFTAR HADIR SISWA --- */
+    /* --- CETAK KARTU PESERTA, DAFTAR HADIR & BERITA ACARA --- */
     function triggerCustomPrintArea() {
       document.body.classList.add('printing-custom-area');
       window.print();
@@ -5143,7 +5242,6 @@ document.addEventListener('visibilitychange', () => {
       document.body.classList.remove('printing-custom-area');
     });
 
-/* --- HELPER FILTER MANUAL SISWA UNTUK KARTU PESERTA --- */
     function renderPrintCardStudentChecklist() {
       const container = document.getElementById('printCardStudentChecklist');
       if (!container) return;
@@ -5255,6 +5353,7 @@ document.addEventListener('visibilitychange', () => {
       document.getElementById('printArea').innerHTML = html;
       document.getElementById('printPreviewWrapper').classList.remove('hidden');
     }
+
     let CUSTOM_KOP_SURAT_DATA_URL = localStorage.getItem('CBT_CUSTOM_KOP_SURAT') || '';
 
     function handleUploadKopSurat(event) {
@@ -5282,7 +5381,7 @@ document.addEventListener('visibilitychange', () => {
       if (statusEl) statusEl.textContent = 'Menggunakan kop surat otomatis dari Identitas Sekolah.';
       showToast('Kop surat dikembalikan ke format bawaan.', 'info');
     }
-    /* --- HELPER FILTER MANUAL SISWA UNTUK DAFTAR HADIR & BERITA ACARA --- */
+
     function renderPrintAttendanceStudentChecklist() {
       const container = document.getElementById('printAttStudentChecklist');
       if (!container) return;
@@ -5350,632 +5449,418 @@ document.addEventListener('visibilitychange', () => {
         (!clsId || String(s.ClassID) === String(clsId)) && selectedIds.has(String(s.StudentID))
       );
     }
-function generateAttendanceSheetPreview() {
-  const examId = document.getElementById('printAttExamSelect').value;
-  const clsId = document.getElementById('printAttClassSelect').value;
-  const proctorName = (document.getElementById('printAttProctorName')?.value || '').trim();
-  const proctorNip = (document.getElementById('printAttProctorNip')?.value || '').trim();
-  
-  if (!examId) {
-    showToast('Silakan pilih Jadwal Ujian terlebih dahulu!', 'warning');
-    return;
-  }
 
-  const ex = STATE.master.exams.find(e => String(e.ExamID) === String(examId));
-  // MENGAMBIL SISWA BERDASARKAN FILTER KELAS & CENTANG MANUAL
-  const list = getFilteredPrintAttendanceStudents();
-}
-  
-  if (list.length === 0) {
-    showToast('Silakan centang minimal 1 siswa pada filter peserta manual!', 'warning');
-    return;
-  }
+    function generateAttendanceSheetPreview() {
+      const examId = document.getElementById('printAttExamSelect').value;
+      const clsId = document.getElementById('printAttClassSelect').value;
+      const proctorName = (document.getElementById('printAttProctorName')?.value || '').trim();
+      const proctorNip = (document.getElementById('printAttProctorNip')?.value || '').trim();
+      if (!examId) {
+        showToast('Silakan pilih Jadwal Ujian terlebih dahulu!', 'warning');
+        return;
+      }
 
-  // Urutkan siswa berdasarkan Kelas lalu Nama Lengkap
-  list.sort((a, b) => {
-    const kA = String(a.ClassName || '').localeCompare(String(b.ClassName || ''));
-    return kA !== 0 ? kA : String(a.FullName || '').localeCompare(String(b.FullName || ''));
-  });
+      const ex = STATE.master.exams.find(e => String(e.ExamID) === String(examId));
+      const list = getFilteredPrintAttendanceStudents();
+      if (list.length === 0) {
+        showToast('Silakan centang minimal 1 siswa pada filter peserta manual!', 'warning');
+        return;
+      }
 
-  const s = STATE.settings || {};
-  const tzLabel = s.TIMEZONE || 'WITA';
-  const schoolLogo = s.SCHOOL_LOGO || 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_Tut_Wuri_Handayani.png/240px-Logo_Tut_Wuri_Handayani.png';
-  const schoolName = s.SCHOOL_NAME || 'SMP NEGERI 3 DAHA SELATAN';
-  const schoolAddress = s.SCHOOL_ADDRESS || 'Kec. Daha Selatan, Kab. Hulu Sungai Selatan, Kalimantan Selatan';
-  const academicYear = s.ACADEMIC_YEAR || '2026/2027';
-
-  // Tentukan label kelas yang dipilih
-  let classLabel = 'Semua Kelas (Terfilter)';
-  if (clsId) {
-    const clsObj = (STATE.master.classes || []).find(c => String(c.ClassID) === String(clsId));
-    classLabel = clsObj ? clsObj.ClassName : (list[0]?.ClassName || clsId);
-  }
-
-  // Format tanggal ujian
-  let formattedDate = ex && ex.ExamDate ? ex.ExamDate : '-';
-  if (ex && ex.ExamDate) {
-    const d = new Date(ex.ExamDate);
-    if (!isNaN(d.getTime())) {
-      formattedDate = d.toLocaleDateString('id-ID', {
-        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      list.sort((a, b) => {
+        const kA = String(a.ClassName || '').localeCompare(String(b.ClassName || ''));
+        return kA !== 0 ? kA : String(a.FullName || '').localeCompare(String(b.FullName || ''));
       });
-    }
-  }
 
-  const rowsHtml = list.map((st, idx) => {
-    const no = idx + 1;
-    const isOdd = no % 2 === 1;
-    return `
-      <tr style="height: 40px;">
-        <td style="text-align:center; border:1px solid #0f172a; padding:10px 5px; vertical-align:middle;">${no}</td>
-        <td style="text-align:center; border:1px solid #0f172a; padding:10px 6px; font-family:monospace; font-size:11.5px; vertical-align:middle;">${escapeHtml(st.NIS || '-')}</td>
-        <td style="border:1px solid #0f172a; padding:10px 8px; font-weight:500; vertical-align:middle;">${escapeHtml(st.FullName || '-')}</td>
-        <td style="text-align:center; border:1px solid #0f172a; padding:10px 5px; vertical-align:middle;">${escapeHtml(st.ClassName || '-')}</td>
-        <td style="border:1px solid #0f172a; padding:16px 8px 6px 8px; width:140px; font-size:11px; color:#334155; vertical-align:bottom;">
-          ${isOdd ? no + '. ......................' : ''}
-        </td>
-        <td style="border:1px solid #0f172a; padding:16px 8px 6px 8px; width:140px; font-size:11px; color:#334155; vertical-align:bottom;">
-          ${!isOdd ? no + '. ......................' : ''}
-        </td>
-      </tr>
-    `;
-  }).join('');
+      const s = STATE.settings || {};
+      const tzLabel = s.TIMEZONE || 'WITA';
+      const schoolLogo = s.SCHOOL_LOGO || 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_Tut_Wuri_Handayani.png/240px-Logo_Tut_Wuri_Handayani.png';
+      const schoolName = s.SCHOOL_NAME || 'SMP NEGERI 3 DAHA SELATAN';
+      const schoolAddress = s.SCHOOL_ADDRESS || 'Kec. Daha Selatan, Kab. Hulu Sungai Selatan, Kalimantan Selatan';
+      const academicYear = s.ACADEMIC_YEAR || '2026/2027';
 
-  document.getElementById('printArea').innerHTML = `
-    <div style="font-family:'Times New Roman', Times, serif; color:#000;">
-      
-      <!-- KOP SURAT (CUSTOM UPLOAD ATAU BAWAAN) -->
-      ${CUSTOM_KOP_SURAT_DATA_URL ? `
-        <div style="width:100%; margin-bottom:14px;">
-          <img src="${CUSTOM_KOP_SURAT_DATA_URL}" alt="Kop Surat" style="width:100%; height:auto; max-height:none; display:block;">
-        </div>
-      ` : `
-        <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:4px double #0f172a; padding-bottom:12px; margin-bottom:16px;">
-          <div style="width:76px; text-align:center;">
-            <img src="${escapeHtml(schoolLogo)}" alt="Logo Sekolah" style="width:68px; height:68px; object-fit:contain;">
-          </div>
-          <div style="flex:1; text-align:center; padding:0 10px;">
-            <div style="font-size:12px; font-weight:bold; letter-spacing:1px; text-transform:uppercase; color:#1e293b;">
-              PEMERINTAH KABUPATEN HULU SUNGAI SELATAN
-            </div>
-            <div style="font-size:13px; font-weight:bold; letter-spacing:0.5px; text-transform:uppercase; color:#1e293b;">
-              DINAS PENDIDIKAN DAN KEBUDAYAAN
-            </div>
-            <div style="font-size:17px; font-weight:900; text-transform:uppercase; color:#0f172a; margin:2px 0;">
-              ${escapeHtml(schoolName)}
-            </div>
-            <div style="font-size:10.5px; font-style:italic; color:#334155;">
-              ${escapeHtml(schoolAddress)}
-            </div>
-          </div>
-          <div style="width:76px; text-align:center;">
-            <div style="border:1.5px solid #0f172a; border-radius:6px; padding:5px 4px; background:#f8fafc;">
-              <div style="font-size:8px; font-weight:bold; color:#475569;">DOKUMEN</div>
-              <div style="font-size:12px; font-weight:900; color:#0f172a;">CBT</div>
-              <div style="font-size:8px; font-weight:bold; color:#1d4ed8;">RESMI</div>
-            </div>
-          </div>
-        </div>
-      `}
+      let classLabel = 'Semua Kelas (Terfilter)';
+      if (clsId) {
+        const clsObj = (STATE.master.classes || []).find(c => String(c.ClassID) === String(clsId));
+        classLabel = clsObj ? clsObj.ClassName : (list[0]?.ClassName || clsId);
+      }
 
-      <!-- JUDUL DOKUMEN BERBINGKAI -->
-      <div style="text-align:center; margin-bottom:16px;">
-        <div style="display:inline-block; border:1.5px solid #0f172a; background:#f1f5f9; padding:6px 22px; border-radius:4px;">
-          <h2 style="font-size:14px; margin:0; font-weight:800; letter-spacing:0.8px; text-transform:uppercase;">
-            DAFTAR HADIR PESERTA UJIAN BERBASIS KOMPUTER (CBT)
-          </h2>
-        </div>
-        <div style="font-size:12px; font-weight:bold; margin-top:5px; text-transform:uppercase;">
-          TAHUN PELAJARAN ${escapeHtml(academicYear)}
-        </div>
-      </div>
+      let formattedDate = ex && ex.ExamDate ? ex.ExamDate : '-';
+      if (ex && ex.ExamDate) {
+        const d = new Date(ex.ExamDate);
+        if (!isNaN(d.getTime())) {
+          formattedDate = d.toLocaleDateString('id-ID', {
+            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+          });
+        }
+      }
 
-      <!-- IDENTITAS UJIAN -->
-      <table style="width:100%; font-size:12px; margin-bottom:14px; border-collapse:collapse;">
-        <tr>
-          <td style="width:16%; padding:2px 0;"><strong>Nama Ujian</strong></td>
-          <td style="width:2%;">:</td>
-          <td style="width:36%;">${ex ? escapeHtml(ex.ExamTitle) : '-'}</td>
-          <td style="width:14%;"><strong>Hari / Tanggal</strong></td>
-          <td style="width:2%;">:</td>
-          <td style="width:30%;">${escapeHtml(formattedDate)}</td>
-        </tr>
-        <tr>
-          <td style="padding:2px 0;"><strong>Mata Pelajaran</strong></td>
-          <td>:</td>
-          <td style="font-weight:bold; text-transform:uppercase;">${ex ? escapeHtml(ex.SubjectName) : '-'}</td>
-          <td><strong>Waktu Ujian</strong></td>
-          <td>:</td>
-          <td>${ex ? `${escapeHtml(ex.StartTime)} - ${escapeHtml(ex.EndTime)} ${escapeHtml(tzLabel)}` : '-'}</td>
-        </tr>
-        <tr>
-          <td style="padding:2px 0;"><strong>Kelas / Ruang</strong></td>
-          <td>:</td>
-          <td style="font-weight:bold;">${escapeHtml(classLabel)}</td>
-          <td><strong>Jumlah Peserta</strong></td>
-          <td>:</td>
-          <td>${list.length} Siswa</td>
-        </tr>
-      </table>
-
-      <!-- TABEL DAFTAR HADIR -->
-      <table style="width:100%; border-collapse:collapse; font-size:12px;">
-        <thead>
-          <tr style="background:#1e293b; color:#ffffff;">
-            <th style="border:1px solid #0f172a; padding:8px 5px; width:38px; text-align:center;">No</th>
-            <th style="border:1px solid #0f172a; padding:8px 6px; width:115px; text-align:center;">NIS / No. Peserta</th>
-            <th style="border:1px solid #0f172a; padding:8px 8px; text-align:left;">Nama Lengkap Siswa</th>
-            <th style="border:1px solid #0f172a; padding:8px 5px; width:80px; text-align:center;">Kelas</th>
-            <th colspan="2" style="border:1px solid #0f172a; padding:8px 6px; text-align:center;">Tanda Tangan</th>
+      const rowsHtml = list.map((st, idx) => {
+        const no = idx + 1;
+        const isOdd = no % 2 === 1;
+        return `
+          <tr style="height: 40px;">
+            <td style="text-align:center; border:1px solid #0f172a; padding:10px 5px; vertical-align:middle;">${no}</td>
+            <td style="text-align:center; border:1px solid #0f172a; padding:10px 6px; font-family:monospace; font-size:11.5px; vertical-align:middle;">${escapeHtml(st.NIS || '-')}</td>
+            <td style="border:1px solid #0f172a; padding:10px 8px; font-weight:500; vertical-align:middle;">${escapeHtml(st.FullName || '-')}</td>
+            <td style="text-align:center; border:1px solid #0f172a; padding:10px 5px; vertical-align:middle;">${escapeHtml(st.ClassName || '-')}</td>
+            <td style="border:1px solid #0f172a; padding:16px 8px 6px 8px; width:140px; font-size:11px; color:#334155; vertical-align:bottom;">
+              ${isOdd ? no + '. ......................' : ''}
+            </td>
+            <td style="border:1px solid #0f172a; padding:16px 8px 6px 8px; width:140px; font-size:11px; color:#334155; vertical-align:bottom;">
+              ${!isOdd ? no + '. ......................' : ''}
+            </td>
           </tr>
-        </thead>
-        <tbody>${rowsHtml}</tbody>
-      </table>
-
-      <!-- REKAPITULASI & BLOK TANDA TANGAN -->
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-top:24px; font-size:12px; page-break-inside:avoid;">
-        
-        <!-- Kotak Rekapitulasi -->
-        <div style="width:235px; border:1.5px solid #0f172a; padding:8px 12px; border-radius:4px; background:#f8fafc;">
-          <div style="font-weight:bold; border-bottom:1px solid #cbd5e1; padding-bottom:4px; margin-bottom:6px; font-size:11px; text-transform:uppercase;">
-            Rekapitulasi Kehadiran
-          </div>
-          <table style="width:100%; font-size:11.5px;">
-            <tr>
-              <td style="padding:2px 0;">Jumlah Seharusnya</td>
-              <td>: <strong>${list.length}</strong> siswa</td>
-            </tr>
-            <tr>
-              <td style="padding:2px 0;">Jumlah Hadir</td>
-              <td>: ........ siswa</td>
-            </tr>
-            <tr>
-              <td style="padding:2px 0;">Jumlah Tidak Hadir</td>
-              <td>: ........ siswa</td>
-            </tr>
-          </table>
-        </div>
-
-        <!-- Pengawas Ruang -->
-        <div style="text-align:center; width:220px;">
-          <div>&nbsp;</div>
-          <div style="font-weight:bold;">Pengawas Ruang,</div>
-          <div style="height:58px;"></div>
-          ${proctorName
-            ? `<div style="text-decoration:underline;"><strong>${escapeHtml(proctorName)}</strong></div>`
-            : `<div>( ________________________ )</div>`
-          }
-          <div style="font-size:11px;">NIP. ${proctorNip ? escapeHtml(proctorNip) : '....................................'}</div>
-        </div>
-
-        <!-- Kepala Sekolah -->
-        <div style="text-align:center; width:220px;">
-          <div>Daha Selatan, ${escapeHtml(formattedDate)}</div>
-          <div style="font-weight:bold;">Kepala Sekolah,</div>
-          <div style="height:58px;"></div>
-          <div style="text-decoration:underline;"><strong>${escapeHtml(s.PRINCIPAL_NAME || '...........................................')}</strong></div>
-          <div style="font-size:11px;">NIP. ${escapeHtml(s.PRINCIPAL_NIP || '....................................')}</div>
-        </div>
-
-      </div>
-    </div>
-  `;
-  document.getElementById('printPreviewWrapper').classList.remove('hidden');
-}
-    
-    function generateBeritaAcaraPreview() {
-  const examId = document.getElementById('printAttExamSelect').value;
-  const clsId = document.getElementById('printAttClassSelect').value;
-  const proctorName = (document.getElementById('printAttProctorName')?.value || '').trim();
-  const proctorNip = (document.getElementById('printAttProctorNip')?.value || '').trim();
-  const presentCount = (document.getElementById('printBaPresentCount')?.value || '').trim();
-  const absentCount = (document.getElementById('printBaAbsentCount')?.value || '').trim();
-  const baNotes = (document.getElementById('printBaNotes')?.value || '').trim();
-
-  if (!examId) {
-    showToast('Silakan pilih Jadwal Ujian terlebih dahulu!', 'warning');
-    return;
-  }
-
-  const ex = STATE.master.exams.find(e => String(e.ExamID) === String(examId));
-  // MENGAMBIL SISWA BERDASARKAN FILTER KELAS & CENTANG MANUAL
-  const list = getFilteredPrintAttendanceStudents();
-
-  if (list.length === 0) {
-    showToast('Silakan centang minimal 1 siswa pada filter peserta manual!', 'warning');
-    return;
-  }
-
-  const s = STATE.settings || {};
-  const tzLabel = s.TIMEZONE || 'WITA';
-  const schoolLogo = s.SCHOOL_LOGO || 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_Tut_Wuri_Handayani.png/240px-Logo_Tut_Wuri_Handayani.png';
-  const schoolName = s.SCHOOL_NAME || 'SMP NEGERI 3 DAHA SELATAN';
-  const schoolAddress = s.SCHOOL_ADDRESS || 'Kec. Daha Selatan, Kab. Hulu Sungai Selatan, Kalimantan Selatan';
-  const academicYear = s.ACADEMIC_YEAR || '2026/2027';
-  const semester = s.SEMESTER || 'Ganjil';
-
-  let classLabel = 'Semua Kelas (Terfilter)';
-  if (clsId) {
-    const clsObj = (STATE.master.classes || []).find(c => String(c.ClassID) === String(clsId));
-    classLabel = clsObj ? clsObj.ClassName : (list[0]?.ClassName || clsId);
-  }
-
-  let dayName = '....................';
-  let dateNum = '......';
-  let monthName = '....................';
-  let yearNum = '2026';
-  let formattedDate = ex && ex.ExamDate ? ex.ExamDate : '-';
-
-  if (ex && ex.ExamDate) {
-    const d = new Date(ex.ExamDate);
-    if (!isNaN(d.getTime())) {
-      dayName = d.toLocaleDateString('id-ID', { weekday: 'long' });
-      dateNum = d.toLocaleDateString('id-ID', { day: 'numeric' });
-      monthName = d.toLocaleDateString('id-ID', { month: 'long' });
-      yearNum = d.toLocaleDateString('id-ID', { year: 'numeric' });
-      formattedDate = `${dateNum} ${monthName} ${yearNum}`;
-    }
-  }
-
-  document.getElementById('printArea').innerHTML = `
-    <div style="font-family:'Times New Roman', Times, serif; color:#000; line-height:1.6; padding:10px 18px;">
-      
-      <!-- KOP SURAT -->
-      ${CUSTOM_KOP_SURAT_DATA_URL ? `
-        <div style="width:100%; margin-bottom:14px;">
-          <img src="${CUSTOM_KOP_SURAT_DATA_URL}" alt="Kop Surat" style="width:100%; height:auto; display:block;">
-        </div>
-      ` : `
-        <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:4px double #0f172a; padding-bottom:12px; margin-bottom:18px;">
-          <div style="width:76px; text-align:center;">
-            <img src="${escapeHtml(schoolLogo)}" alt="Logo Sekolah" style="width:68px; height:68px; object-fit:contain;">
-          </div>
-          <div style="flex:1; text-align:center; padding:0 10px;">
-            <div style="font-size:12px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;">PEMERINTAH KABUPATEN HULU SUNGAI SELATAN</div>
-            <div style="font-size:13px; font-weight:bold; letter-spacing:0.5px; text-transform:uppercase;">DINAS PENDIDIKAN DAN KEBUDAYAAN</div>
-            <div style="font-size:17px; font-weight:900; text-transform:uppercase; margin:2px 0;">${escapeHtml(schoolName)}</div>
-            <div style="font-size:10.5px; font-style:italic;">${escapeHtml(schoolAddress)}</div>
-          </div>
-          <div style="width:76px; text-align:center;">
-            <div style="border:1.5px solid #0f172a; border-radius:6px; padding:5px 4px; background:#f8fafc;">
-              <div style="font-size:8px; font-weight:bold;">DOKUMEN</div>
-              <div style="font-size:12px; font-weight:900;">CBT</div>
-              <div style="font-size:8px; font-weight:bold; color:#1d4ed8;">RESMI</div>
-            </div>
-          </div>
-        </div>
-      `}
-
-      <!-- JUDUL BERITA ACARA -->
-      <div style="text-align:center; margin-bottom:20px;">
-        <h2 style="font-size:15px; margin:0; font-weight:bold; text-decoration:underline; text-transform:uppercase;">
-          BERITA ACARA PELAKSANAAN UJIAN BERBASIS KOMPUTER (CBT)
-        </h2>
-        <div style="font-size:12.5px; font-weight:bold; margin-top:4px; text-transform:uppercase;">
-          TAHUN PELAJARAN ${escapeHtml(academicYear)} — SEMESTER ${escapeHtml(semester)}
-        </div>
-      </div>
-
-      <!-- PARAGRAF PEMBUKA -->
-      <p style="font-size:13px; text-align:justify; margin-bottom:14px;">
-        Pada hari ini <strong>${escapeHtml(dayName)}</strong> tanggal <strong>${escapeHtml(dateNum)}</strong> bulan <strong>${escapeHtml(monthName)}</strong> tahun <strong>${escapeHtml(yearNum)}</strong>, telah diselenggarakan kegiatan <strong>${ex ? escapeHtml(ex.ExamTitle) : 'Ujian Berbasis Komputer'}</strong> bertempat di <strong>${escapeHtml(schoolName)}</strong>, dengan rincian pelaksanaan sebagai berikut:
-      </p>
-
-      <!-- RINCIAN PELAKSANAAN -->
-      <table style="width:100%; font-size:13px; margin-bottom:16px; border-collapse:collapse;">
-        <tr>
-          <td style="width:32%; padding:4px 0;">1. Mata Pelajaran</td>
-          <td style="width:3%;">:</td>
-          <td><strong>${ex ? escapeHtml(ex.SubjectName) : '-'}</strong></td>
-        </tr>
-        <tr>
-          <td style="padding:4px 0;">2. Kelas / Ruang Ujian</td>
-          <td>:</td>
-          <td><strong>${escapeHtml(classLabel)}</strong></td>
-        </tr>
-        <tr>
-          <td style="padding:4px 0;">3. Waktu Pelaksanaan</td>
-          <td>:</td>
-          <td>Pukul ${ex ? `${escapeHtml(ex.StartTime)} s.d. ${escapeHtml(ex.EndTime)} ${escapeHtml(tzLabel)}` : '-'} (${ex ? ex.DurationMinutes : '-'} Menit)</td>
-        </tr>
-        <tr>
-          <td style="padding:4px 0;">4. Jumlah Peserta Seharusnya</td>
-          <td>:</td>
-          <td><strong>${list.length}</strong> orang siswa</td>
-        </tr>
-        <tr>
-          <td style="padding:4px 0;">5. Jumlah Peserta Hadir</td>
-          <td>:</td>
-          <td><strong>${presentCount !== '' ? escapeHtml(presentCount) : '..........'}</strong> orang siswa</td>
-        </tr>
-        <tr>
-          <td style="padding:4px 0;">6. Jumlah Peserta Tidak Hadir</td>
-          <td>:</td>
-          <td><strong>${absentCount !== '' ? escapeHtml(absentCount) : '..........'}</strong> orang siswa</td>
-        </tr>
-        <tr>
-          <td style="padding:4px 0;">7. Nama Pengawas Ruang</td>
-          <td>:</td>
-          <td><strong>${proctorName ? escapeHtml(proctorName) : '........................................................'}</strong></td>
-        </tr>
-      </table>
-
-      <!-- CATATAN KEJADIAN -->
-      <div style="font-size:13px; margin-bottom:16px;">
-        <div style="font-weight:bold; margin-bottom:6px;">8. Catatan Kejadian Selama Ujian Berlangsung:</div>
-        <div style="border:1px solid #0f172a; min-height:75px; padding:10px 12px; border-radius:4px; background:#fafafa;">
-          ${baNotes ? escapeHtml(baNotes) : 'Ujian berlangsung dengan tertib, aman, dan lancar tanpa kendala teknis yang berarti.'}
-        </div>
-      </div>
-
-      <p style="font-size:13px; text-align:justify; margin-bottom:26px;">
-        Demikian Berita Acara pelaksanaan ujian ini dibuat dengan sesungguhnya untuk dapat dipergunakan sebagaimana mestinya.
-      </p>
-
-      <!-- TANDA TANGAN -->
-      <div style="display:flex; justify-content:space-between; font-size:13px; margin-top:20px; page-break-inside:avoid;">
-        <div style="text-align:center; width:240px;">
-          <div>Mengetahui,</div>
-          <div style="font-weight:bold;">Kepala Sekolah</div>
-          <div style="height:65px;"></div>
-          <div style="text-decoration:underline;"><strong>${escapeHtml(s.PRINCIPAL_NAME || '...........................................')}</strong></div>
-          <div style="font-size:12px;">NIP. ${escapeHtml(s.PRINCIPAL_NIP || '....................................')}</div>
-        </div>
-
-        <div style="text-align:center; width:240px;">
-          <div>Daha Selatan, ${escapeHtml(formattedDate)}</div>
-          <div style="font-weight:bold;">Pengawas Ruang</div>
-          <div style="height:65px;"></div>
-          ${proctorName
-            ? `<div style="text-decoration:underline;"><strong>${escapeHtml(proctorName)}</strong></div>`
-            : `<div>( ........................................... )</div>`
-          }
-          <div style="font-size:12px;">NIP. ${proctorNip ? escapeHtml(proctorNip) : '....................................'}</div>
-        </div>
-      </div>
-
-    </div>
-  `;
-  document.getElementById('printPreviewWrapper').classList.remove('hidden');
-}
-    /* --- PREVIEW SOAL REALTIME DI MODAL EDITOR --- */
-    function updateRealtimeQuestionPreview() {
-      const previewBox = document.getElementById('mdlQRealtimePreview');
-      if (!previewBox) return;
-      syncEditorDOMToOptionsState();
-      const qText = document.getElementById('mdlQText') ? document.getElementById('mdlQText').value : '';
-      const qImg = document.getElementById('mdlQImageUrl') ? document.getElementById('mdlQImageUrl').value : '';
-      const qType = document.getElementById('mdlQType') ? document.getElementById('mdlQType').value : 'PG';
-      const opts = window._editorCurrentOptions || [];
-
-      const optsHtml = qType === 'ESSAY'
-        ? `<textarea class="form-control" rows="3" disabled placeholder="Area ketik jawaban essay siswa (tidak diperiksa otomatis)..."></textarea>`
-        : opts.map(o => {
-        const lbl = escapeHtml(o.OptionLabel);
-        const txt = formatRichText(o.OptionText);
-        const oImg = o.OptionImageURL ? `<br><img src="${escapeHtml(o.OptionImageURL)}" style="max-height:110px; border-radius:4px; margin-top:4px;">` : '';
-        const pair = (qType === 'MENJODOHKAN' || qType === 'BENAR_SALAH') ? ` &rarr; <span class="badge badge-blue">${escapeHtml(o.PairText)}</span>` : '';
-        const badge = (String(o.IsCorrect).toUpperCase() === 'TRUE' && (qType === 'PG' || qType === 'PGK')) ? ' <span class="badge badge-green">Kunci</span>' : '';
-        return `<div style="padding:7px 10px; border:1px solid var(--border); border-radius:6px; margin-bottom:6px; background:#f8fafc;"><b>${lbl}.</b> ${txt}${pair}${badge}${oImg}</div>`;
+        `;
       }).join('');
 
-      previewBox.innerHTML = `
-        <div style="font-size:14.5px; line-height:1.6; margin-bottom:10px; white-space:pre-line;">${formatRichText(qText) || '<em style="color:var(--text-muted);">Ketik teks soal di atas untuk melihat tampilan realtime siswa...</em>'}</div>
-        ${qImg ? `<img src="${escapeHtml(qImg)}" style="max-height:180px; border-radius:6px; margin-bottom:10px; display:block; border:1px solid var(--border);">` : ''}
-        <div>${optsHtml}</div>
-      `;
-      renderMathJax(previewBox);
-    }
+      document.getElementById('printArea').innerHTML = `
+        <div style="font-family:'Times New Roman', Times, serif; color:#000;">
+          ${CUSTOM_KOP_SURAT_DATA_URL ? `
+            <div style="width:100%; margin-bottom:14px;">
+              <img src="${CUSTOM_KOP_SURAT_DATA_URL}" alt="Kop Surat" style="width:100%; height:auto; max-height:none; display:block;">
+            </div>
+          ` : `
+            <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:4px double #0f172a; padding-bottom:12px; margin-bottom:16px;">
+              <div style="width:76px; text-align:center;">
+                <img src="${escapeHtml(schoolLogo)}" alt="Logo Sekolah" style="width:68px; height:68px; object-fit:contain;">
+              </div>
+              <div style="flex:1; text-align:center; padding:0 10px;">
+                <div style="font-size:12px; font-weight:bold; letter-spacing:1px; text-transform:uppercase; color:#1e293b;">PEMERINTAH KABUPATEN HULU SUNGAI SELATAN</div>
+                <div style="font-size:13px; font-weight:bold; letter-spacing:0.5px; text-transform:uppercase; color:#1e293b;">DINAS PENDIDIKAN DAN KEBUDAYAAN</div>
+                <div style="font-size:17px; font-weight:900; text-transform:uppercase; color:#0f172a; margin:2px 0;">${escapeHtml(schoolName)}</div>
+                <div style="font-size:10.5px; font-style:italic; color:#334155;">${escapeHtml(schoolAddress)}</div>
+              </div>
+              <div style="width:76px; text-align:center;">
+                <div style="border:1.5px solid #0f172a; border-radius:6px; padding:5px 4px; background:#f8fafc;">
+                  <div style="font-size:8px; font-weight:bold; color:#475569;">DOKUMEN</div>
+                  <div style="font-size:12px; font-weight:900; color:#0f172a;">CBT</div>
+                  <div style="font-size:8px; font-weight:bold; color:#1d4ed8;">RESMI</div>
+                </div>
+              </div>
+            </div>
+          `}
 
-    /* --- AUTO-SAVE DEBOUNCE UNTUK JAWABAN ESSAY SISWA --- */
-    let _essaySaveTimer = null;
-    function handleInputEssayAnswer(questionId, textVal) {
-      const cur = STATE.examRunner.answers[questionId] || { answer: '', isDoubt: false };
-      cur.answer = textVal;
-      STATE.examRunner.answers[questionId] = cur;
-      renderExamNavGrid();
-
-      if (_essaySaveTimer) clearTimeout(_essaySaveTimer);
-      _essaySaveTimer = setTimeout(() => {
-        triggerAutoSaveAnswer(questionId);
-      }, 900);
-    }
-
-    function flushEssayAutoSave(questionId) {
-      if (_essaySaveTimer) {
-        clearTimeout(_essaySaveTimer);
-        _essaySaveTimer = null;
-      }
-      triggerAutoSaveAnswer(questionId);
-    }
-
-    /* --- AKSES SEMUA JAWABAN ESSAY SISWA (GURU) & EKSPOR EXCEL --- */
-    async function openAllEssayAnswersModal() {
-      const examId = document.getElementById('reportExamSelect').value;
-      if (!examId) {
-        showToast('Pilih jadwal ujian terlebih dahulu pada dropdown di bawah.', 'warning');
-        return;
-      }
-      const res = await callBackend('getExamEssayAnswers', [STATE.token, examId], 'Memuat seluruh jawaban essay siswa...');
-      if (!res || !res.success) {
-        showToast((res && res.message) ? res.message : 'Gagal memuat jawaban essay.', 'warning');
-        return;
-      }
-
-      window._currentEssayExportData = res;
-      const rows = res.rows || [];
-      if (rows.length === 0) {
-        showToast('Belum ada siswa yang mengumpulkan ujian ini.', 'info');
-        return;
-      }
-
-      const rowsHtml = rows.map(r => `
-        <tr>
-          <td><strong>${escapeHtml(r.NIS)}</strong></td>
-          <td><strong>${escapeHtml(r.StudentName)}</strong><div style="font-size:11px; color:var(--text-muted);">${escapeHtml(r.ClassName)}</div></td>
-          <td><span class="badge badge-yellow">No. ${r.QuestionNumber}</span></td>
-          <td style="max-width:260px; font-size:12.5px;">${formatRichText(r.QuestionText)}</td>
-          <td style="white-space:pre-wrap; min-width:260px; background:#fefce8; font-size:13px;">${escapeHtml(r.StudentAnswer)}</td>
-        </tr>
-      `).join('');
-
-      const body = `
-        <div style="margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div style="font-size:13px;">
-            <strong>Ujian:</strong> ${escapeHtml(res.exam.ExamTitle)} (${escapeHtml(res.exam.SubjectName)}) •
-            <strong>Jumlah Soal Essay:</strong> ${res.essayQuestions.length} butir
+          <div style="text-align:center; margin-bottom:16px;">
+            <div style="display:inline-block; border:1.5px solid #0f172a; background:#f1f5f9; padding:6px 22px; border-radius:4px;">
+              <h2 style="font-size:14px; margin:0; font-weight:800; letter-spacing:0.8px; text-transform:uppercase;">DAFTAR HADIR PESERTA UJIAN BERBASIS KOMPUTER (CBT)</h2>
+            </div>
+            <div style="font-size:12px; font-weight:bold; margin-top:5px; text-transform:uppercase;">TAHUN PELAJARAN ${escapeHtml(academicYear)}</div>
           </div>
-          <button class="btn btn-success btn-sm" onclick="exportEssayAnswersToExcel()">
-            <i class="fa-solid fa-file-excel"></i> Ekspor Jawaban Essay ke Excel
-          </button>
-        </div>
-        <div class="table-responsive">
-          <table class="data-table">
+
+          <table style="width:100%; font-size:12px; margin-bottom:14px; border-collapse:collapse;">
+            <tr>
+              <td style="width:16%; padding:2px 0;"><strong>Nama Ujian</strong></td><td style="width:2%;">:</td><td style="width:36%;">${ex ? escapeHtml(ex.ExamTitle) : '-'}</td>
+              <td style="width:14%;"><strong>Hari / Tanggal</strong></td><td style="width:2%;">:</td><td style="width:30%;">${escapeHtml(formattedDate)}</td>
+            </tr>
+            <tr>
+              <td style="padding:2px 0;"><strong>Mata Pelajaran</strong></td><td>:</td><td style="font-weight:bold; text-transform:uppercase;">${ex ? escapeHtml(ex.SubjectName) : '-'}</td>
+              <td><strong>Waktu Ujian</strong></td><td>:</td><td>${ex ? `${escapeHtml(ex.StartTime)} - ${escapeHtml(ex.EndTime)} ${escapeHtml(tzLabel)}` : '-'}</td>
+            </tr>
+            <tr>
+              <td style="padding:2px 0;"><strong>Kelas / Ruang</strong></td><td>:</td><td style="font-weight:bold;">${escapeHtml(classLabel)}</td>
+              <td><strong>Jumlah Peserta</strong></td><td>:</td><td>${list.length} Siswa</td>
+            </tr>
+          </table>
+
+          <table style="width:100%; border-collapse:collapse; font-size:12px;">
             <thead>
-              <tr>
-                <th>NIS</th>
-                <th>Nama & Kelas</th>
-                <th>No Soal</th>
-                <th>Pertanyaan Essay</th>
-                <th>Jawaban Siswa</th>
+              <tr style="background:#1e293b; color:#ffffff;">
+                <th style="border:1px solid #0f172a; padding:8px 5px; width:38px; text-align:center;">No</th>
+                <th style="border:1px solid #0f172a; padding:8px 6px; width:115px; text-align:center;">NIS / No. Peserta</th>
+                <th style="border:1px solid #0f172a; padding:8px 8px; text-align:left;">Nama Lengkap Siswa</th>
+                <th style="border:1px solid #0f172a; padding:8px 5px; width:80px; text-align:center;">Kelas</th>
+                <th colspan="2" style="border:1px solid #0f172a; padding:8px 6px; text-align:center;">Tanda Tangan</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
           </table>
+
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-top:24px; font-size:12px; page-break-inside:avoid;">
+            <div style="width:235px; border:1.5px solid #0f172a; padding:8px 12px; border-radius:4px; background:#f8fafc;">
+              <div style="font-weight:bold; border-bottom:1px solid #cbd5e1; padding-bottom:4px; margin-bottom:6px; font-size:11px; text-transform:uppercase;">Rekapitulasi Kehadiran</div>
+              <table style="width:100%; font-size:11.5px;">
+                <tr><td style="padding:2px 0;">Jumlah Seharusnya</td><td>: <strong>${list.length}</strong> siswa</td></tr>
+                <tr><td style="padding:2px 0;">Jumlah Hadir</td><td>: ........ siswa</td></tr>
+                <tr><td style="padding:2px 0;">Jumlah Tidak Hadir</td><td>: ........ siswa</td></tr>
+              </table>
+            </div>
+
+            <div style="text-align:center; width:220px;">
+              <div>&nbsp;</div><div style="font-weight:bold;">Pengawas Ruang,</div><div style="height:58px;"></div>
+              ${proctorName ? `<div style="text-decoration:underline;"><strong>${escapeHtml(proctorName)}</strong></div>` : `<div>( ________________________ )</div>`}
+              <div style="font-size:11px;">NIP. ${proctorNip ? escapeHtml(proctorNip) : '....................................'}</div>
+            </div>
+
+            <div style="text-align:center; width:220px;">
+              <div>Daha Selatan, ${escapeHtml(formattedDate)}</div><div style="font-weight:bold;">Kepala Sekolah,</div><div style="height:58px;"></div>
+              <div style="text-decoration:underline;"><strong>${escapeHtml(s.PRINCIPAL_NAME || '...........................................')}</strong></div>
+              <div style="font-size:11px;">NIP. ${escapeHtml(s.PRINCIPAL_NIP || '....................................')}</div>
+            </div>
+          </div>
         </div>
       `;
-      const footer = `<button class="btn btn-primary" onclick="closeUniversalModal()">Tutup</button>`;
-      openUniversalModal('Rekap Jawaban Essay Siswa — ' + escapeHtml(res.exam.ExamTitle), body, footer, true);
-      renderMathJax(document.getElementById('universalModalBody'));
+      document.getElementById('printPreviewWrapper').classList.remove('hidden');
     }
 
-    function exportEssayAnswersToExcel() {
-      const data = window._currentEssayExportData;
-      if (!data || !data.rows || data.rows.length === 0) {
-        showToast('Tidak ada data jawaban essay untuk diekspor.', 'warning');
+    function generateBeritaAcaraPreview() {
+      const examId = document.getElementById('printAttExamSelect').value;
+      const clsId = document.getElementById('printAttClassSelect').value;
+      const proctorName = (document.getElementById('printAttProctorName')?.value || '').trim();
+      const proctorNip = (document.getElementById('printAttProctorNip')?.value || '').trim();
+      const presentCount = (document.getElementById('printBaPresentCount')?.value || '').trim();
+      const absentCount = (document.getElementById('printBaAbsentCount')?.value || '').trim();
+      const baNotes = (document.getElementById('printBaNotes')?.value || '').trim();
+
+      if (!examId) {
+        showToast('Silakan pilih Jadwal Ujian terlebih dahulu!', 'warning');
         return;
       }
-      const excelRows = data.rows.map(r => ({
-        NIS: r.NIS,
-        Nama_Siswa: r.StudentName,
-        Kelas: r.ClassName,
-        No_Soal: r.QuestionNumber,
-        Pertanyaan_Essay: r.QuestionText,
-        Jawaban_Siswa: r.StudentAnswer,
-        Waktu_Kumpul: r.SubmitTime
-      }));
-      const ws = XLSX.utils.json_to_sheet(excelRows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Jawaban_Essay');
-      XLSX.writeFile(wb, 'Jawaban_Essay_' + data.exam.ExamTitle.replace(/\s+/g, '_') + '.xlsx');
+
+      const ex = STATE.master.exams.find(e => String(e.ExamID) === String(examId));
+      const list = getFilteredPrintAttendanceStudents();
+      if (list.length === 0) {
+        showToast('Silakan centang minimal 1 siswa pada filter peserta manual!', 'warning');
+        return;
+      }
+
+      const s = STATE.settings || {};
+      const tzLabel = s.TIMEZONE || 'WITA';
+      const schoolLogo = s.SCHOOL_LOGO || 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_Tut_Wuri_Handayani.png/240px-Logo_Tut_Wuri_Handayani.png';
+      const schoolName = s.SCHOOL_NAME || 'SMP NEGERI 3 DAHA SELATAN';
+      const schoolAddress = s.SCHOOL_ADDRESS || 'Kec. Daha Selatan, Kab. Hulu Sungai Selatan, Kalimantan Selatan';
+      const academicYear = s.ACADEMIC_YEAR || '2026/2027';
+      const semester = s.SEMESTER || 'Ganjil';
+
+      let classLabel = 'Semua Kelas (Terfilter)';
+      if (clsId) {
+        const clsObj = (STATE.master.classes || []).find(c => String(c.ClassID) === String(clsId));
+        classLabel = clsObj ? clsObj.ClassName : (list[0]?.ClassName || clsId);
+      }
+
+      let dayName = '....................', dateNum = '......', monthName = '....................', yearNum = '2026';
+      let formattedDate = ex && ex.ExamDate ? ex.ExamDate : '-';
+
+      if (ex && ex.ExamDate) {
+        const d = new Date(ex.ExamDate);
+        if (!isNaN(d.getTime())) {
+          dayName = d.toLocaleDateString('id-ID', { weekday: 'long' });
+          dateNum = d.toLocaleDateString('id-ID', { day: 'numeric' });
+          monthName = d.toLocaleDateString('id-ID', { month: 'long' });
+          yearNum = d.toLocaleDateString('id-ID', { year: 'numeric' });
+          formattedDate = `${dateNum} ${monthName} ${yearNum}`;
+        }
+      }
+
+      document.getElementById('printArea').innerHTML = `
+        <div style="font-family:'Times New Roman', Times, serif; color:#000; line-height:1.6; padding:10px 18px;">
+          ${CUSTOM_KOP_SURAT_DATA_URL ? `
+            <div style="width:100%; margin-bottom:14px;">
+              <img src="${CUSTOM_KOP_SURAT_DATA_URL}" alt="Kop Surat" style="width:100%; height:auto; display:block;">
+            </div>
+          ` : `
+            <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:4px double #0f172a; padding-bottom:12px; margin-bottom:18px;">
+              <div style="width:76px; text-align:center;">
+                <img src="${escapeHtml(schoolLogo)}" alt="Logo Sekolah" style="width:68px; height:68px; object-fit:contain;">
+              </div>
+              <div style="flex:1; text-align:center; padding:0 10px;">
+                <div style="font-size:12px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;">PEMERINTAH KABUPATEN HULU SUNGAI SELATAN</div>
+                <div style="font-size:13px; font-weight:bold; letter-spacing:0.5px; text-transform:uppercase;">DINAS PENDIDIKAN DAN KEBUDAYAAN</div>
+                <div style="font-size:17px; font-weight:900; text-transform:uppercase; margin:2px 0;">${escapeHtml(schoolName)}</div>
+                <div style="font-size:10.5px; font-style:italic;">${escapeHtml(schoolAddress)}</div>
+              </div>
+              <div style="width:76px; text-align:center;">
+                <div style="border:1.5px solid #0f172a; border-radius:6px; padding:5px 4px; background:#f8fafc;">
+                  <div style="font-size:8px; font-weight:bold;">DOKUMEN</div>
+                  <div style="font-size:12px; font-weight:900;">CBT</div>
+                  <div style="font-size:8px; font-weight:bold; color:#1d4ed8;">RESMI</div>
+                </div>
+              </div>
+            </div>
+          `}
+
+          <div style="text-align:center; margin-bottom:20px;">
+            <h2 style="font-size:15px; margin:0; font-weight:bold; text-decoration:underline; text-transform:uppercase;">BERITA ACARA PELAKSANAAN UJIAN BERBASIS KOMPUTER (CBT)</h2>
+            <div style="font-size:12.5px; font-weight:bold; margin-top:4px; text-transform:uppercase;">TAHUN PELAJARAN ${escapeHtml(academicYear)} — SEMESTER ${escapeHtml(semester)}</div>
+          </div>
+
+          <p style="font-size:13px; text-align:justify; margin-bottom:14px;">
+            Pada hari ini <strong>${escapeHtml(dayName)}</strong> tanggal <strong>${escapeHtml(dateNum)}</strong> bulan <strong>${escapeHtml(monthName)}</strong> tahun <strong>${escapeHtml(yearNum)}</strong>, telah diselenggarakan kegiatan <strong>${ex ? escapeHtml(ex.ExamTitle) : 'Ujian Berbasis Komputer'}</strong> bertempat di <strong>${escapeHtml(schoolName)}</strong>, dengan rincian pelaksanaan sebagai berikut:
+          </p>
+
+          <table style="width:100%; font-size:13px; margin-bottom:16px; border-collapse:collapse;">
+            <tr><td style="width:32%; padding:4px 0;">1. Mata Pelajaran</td><td style="width:3%;">:</td><td><strong>${ex ? escapeHtml(ex.SubjectName) : '-'}</strong></td></tr>
+            <tr><td style="padding:4px 0;">2. Kelas / Ruang Ujian</td><td>:</td><td><strong>${escapeHtml(classLabel)}</strong></td></tr>
+            <tr><td style="padding:4px 0;">3. Waktu Pelaksanaan</td><td>:</td><td>Pukul ${ex ? `${escapeHtml(ex.StartTime)} s.d. ${escapeHtml(ex.EndTime)} ${escapeHtml(tzLabel)}` : '-'} (${ex ? ex.DurationMinutes : '-'} Menit)</td></tr>
+            <tr><td style="padding:4px 0;">4. Jumlah Peserta Seharusnya</td><td>:</td><td><strong>${list.length}</strong> orang siswa</td></tr>
+            <tr><td style="padding:4px 0;">5. Jumlah Peserta Hadir</td><td>:</td><td><strong>${presentCount !== '' ? escapeHtml(presentCount) : '..........'}</strong> orang siswa</td></tr>
+            <tr><td style="padding:4px 0;">6. Jumlah Peserta Tidak Hadir</td><td>:</td><td><strong>${absentCount !== '' ? escapeHtml(absentCount) : '..........'}</strong> orang siswa</td></tr>
+            <tr><td style="padding:4px 0;">7. Nama Pengawas Ruang</td><td>:</td><td><strong>${proctorName ? escapeHtml(proctorName) : '........................................................'}</strong></td></tr>
+          </table>
+
+          <div style="font-size:13px; margin-bottom:16px;">
+            <div style="font-weight:bold; margin-bottom:6px;">8. Catatan Kejadian Selama Ujian Berlangsung:</div>
+            <div style="border:1px solid #0f172a; min-height:75px; padding:10px 12px; border-radius:4px; background:#fafafa;">
+              ${baNotes ? escapeHtml(baNotes) : 'Ujian berlangsung dengan tertib, aman, dan lancar tanpa kendala teknis yang berarti.'}
+            </div>
+          </div>
+
+          <p style="font-size:13px; text-align:justify; margin-bottom:26px;">
+            Demikian Berita Acara pelaksanaan ujian ini dibuat dengan sesungguhnya untuk dapat dipergunakan sebagaimana mestinya.
+          </p>
+
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-top:20px; page-break-inside:avoid;">
+            <div style="text-align:center; width:240px;">
+              <div>Mengetahui,</div><div style="font-weight:bold;">Kepala Sekolah</div><div style="height:65px;"></div>
+              <div style="text-decoration:underline;"><strong>${escapeHtml(s.PRINCIPAL_NAME || '...........................................')}</strong></div>
+              <div style="font-size:12px;">NIP. ${escapeHtml(s.PRINCIPAL_NIP || '....................................')}</div>
+            </div>
+
+            <div style="text-align:center; width:240px;">
+              <div>Daha Selatan, ${escapeHtml(formattedDate)}</div><div style="font-weight:bold;">Pengawas Ruang</div><div style="height:65px;"></div>
+              ${proctorName ? `<div style="text-decoration:underline;"><strong>${escapeHtml(proctorName)}</strong></div>` : `<div>( ........................................... )</div>`}
+              <div style="font-size:12px;">NIP. ${proctorNip ? escapeHtml(proctorNip) : '....................................'}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('printPreviewWrapper').classList.remove('hidden');
     }
 
-    /* --- MODE PREVIEW UJIAN GURU (TAMPILAN PERSIS AKUN SISWA) --- */
-    async function launchTeacherExamPreview(mode, targetId) {
-      let bankId = '';
-      let title = 'Preview Soal';
-      let subjectName = '-';
-      let randomizeQ = false;
-      let randomizeOpt = false;
-      let selectedIds = null;
+    /* --- PREVIEW REALTIME EDITOR SOAL & KOREKSI ESAI --- */
+    function updateRealtimeQuestionPreview() {
+      const box = document.getElementById('mdlQRealtimePreviewBox');
+      if (!box) return;
+      const text = document.getElementById('mdlQText')?.value || '';
+      const img = document.getElementById('mdlQImg')?.value.trim() || '';
+      let html = formatRichContent(text);
+      if (img) {
+        html += `<div style="margin-top:8px;"><img src="${escapeHtml(img)}" style="max-width:100%; max-height:180px; border-radius:6px; border:1px solid var(--border);"></div>`;
+      }
+      box.innerHTML = html || '<span style="color:var(--text-muted); font-style:italic;">Pratinjau teks & rumus matematika akan muncul di sini...</span>';
+      renderMathJax(box);
+    }
 
-      if (mode === 'BANK') {
-        const b = STATE.master.banks.find(x => String(x.BankID) === String(targetId));
-        if (!b) { showToast('Bank soal tidak ditemukan.', 'error'); return; }
-        bankId = b.BankID;
-        title = b.BankTitle;
-        subjectName = b.SubjectName || '-';
+    let _essaySaveDebounce = null;
+    function handleInputEssayAnswer(questionId, textVal) {
+      STATE.examRunner.answers[questionId] = textVal;
+      renderExamNavGrid();
+
+      if (STATE.examRunner.isPreview) return;
+
+      clearTimeout(_essaySaveDebounce);
+      _essaySaveDebounce = setTimeout(async () => {
+        const res = await callBackend('saveStudentAnswer', [
+          STATE.token,
+          STATE.examRunner.participantId,
+          questionId,
+          textVal
+        ], null);
+        if (res && res.autoSubmitted) {
+          showToast(res.message, 'warning');
+          executeSubmitStudentExam(true);
+        }
+      }, 600);
+    }
+
+    async function openAllEssayAnswersModal(examId) {
+      const res = await callBackend('getAllExamEssays', [STATE.token, examId], 'Memuat semua jawaban esai peserta...');
+      if (!res || !res.success) {
+        showToast((res && res.message) || 'Gagal memuat jawaban esai.', 'error');
+        return;
+      }
+
+      if (!res.items || res.items.length === 0) {
+        showToast('Tidak ditemukan soal bertipe Esai/Uraian pada ujian ini.', 'info');
+        return;
+      }
+
+      const cardsHtml = res.items.map((item, idx) => `
+        <div style="border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:12px; background:#fff;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <div>
+              <strong>${escapeHtml(item.StudentName)}</strong> <span class="badge badge-blue">${escapeHtml(item.ClassName)}</span>
+              <span style="font-size:12px; color:var(--text-muted); margin-left:6px;">NIS: ${escapeHtml(item.NIS)}</span>
+            </div>
+            <span class="badge badge-yellow">Bobot Maks: ${item.MaxScore}</span>
+          </div>
+          <div style="font-size:12.5px; color:var(--text-muted); background:#f8fafc; padding:8px; border-radius:6px; margin-bottom:8px;">
+            <strong>Soal #${item.QuestionNo}:</strong> ${formatRichContent(item.QuestionText)}
+          </div>
+          <div style="font-size:13.5px; background:#eff6ff; border-left:3px solid var(--primary); padding:10px; border-radius:4px; margin-bottom:8px; white-space:pre-wrap;">
+            <strong>Jawaban Siswa:</strong><br>${item.StudentAnswer ? escapeHtml(item.StudentAnswer) : '<em style="color:var(--danger);">(Tidak dijawab)</em>'}
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <label style="font-size:12.5px; font-weight:700;">Input Skor (0 - ${item.MaxScore}):</label>
+            <input type="number" id="allEssayScore_${idx}" class="form-control" style="width:110px;" min="0" max="${item.MaxScore}" step="0.5" value="${item.AwardedScore || 0}">
+            <button class="btn btn-success btn-sm" onclick="saveSingleEssayGrade('${examId}', '${item.ParticipantID}', '${item.QuestionID}', ${idx})">
+              <i class="fa-solid fa-check"></i> Simpan Skor
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      openUniversalModal(
+        'Koreksi Jawaban Esai Semua Peserta',
+        `<div id="allEssaysModalContainer" style="max-height:65vh; overflow-y:auto;">${cardsHtml}</div>`,
+        `<button class="btn btn-primary" onclick="closeUniversalModal(); loadExamResults();">Selesai & Perbarui Rekap Nilai</button>`
+      );
+      renderMathJax(document.getElementById('allEssaysModalContainer'));
+    }
+
+    async function saveSingleEssayGrade(examId, participantId, questionId, idx) {
+      const scoreVal = parseFloat(document.getElementById('allEssayScore_' + idx).value || 0);
+      const res = await callBackend('gradeEssayAnswers', [STATE.token, examId, participantId, { [questionId]: scoreVal }], 'Menyimpan skor esai...');
+      if (res.success) {
+        showToast(`Skor disimpan! Nilai akhir siswa diperbarui: ${res.finalGrade}`, 'success');
       } else {
-        const ex = STATE.master.exams.find(x => String(x.ExamID) === String(targetId));
-        if (!ex) { showToast('Jadwal ujian tidak ditemukan.', 'error'); return; }
-        bankId = ex.BankID;
-        title = ex.ExamTitle;
-        subjectName = ex.SubjectName || '-';
-        randomizeQ = String(ex.RandomizeQuestions).toUpperCase() === 'TRUE';
-        randomizeOpt = String(ex.RandomizeOptions).toUpperCase() === 'TRUE';
-        if (ex.SelectionMethod === 'MANUAL') {
-          const selRes = await callBackend('getExamSelectedQuestionIds', [STATE.token, ex.ExamID], 'Memuat daftar soal ujian...');
-          if (selRes && selRes.success && Array.isArray(selRes.questionIds) && selRes.questionIds.length > 0) {
-            selectedIds = selRes.questionIds;
-          }
-        }
+        showToast(res.message, 'error');
       }
+    }
 
-      const res = await callBackend('getQuestionsByFilter', [STATE.token, { BankID: bankId }], 'Menyiapkan mode preview siswa...');
-      if (!res || !res.success || !res.questions || res.questions.length === 0) {
-        showToast('Belum ada butir soal untuk ditampilkan pada preview.', 'warning');
+    /* --- PREVIEW UJIAN DARI PANEL GURU (SIMULASI TAMPILAN SISWA) --- */
+    async function launchTeacherExamPreview(examId) {
+      const res = await callBackend('previewExamAsTeacher', [STATE.token, examId], 'Memuat pratinjau lembar ujian siswa...');
+      if (!res || !res.success) {
+        showToast((res && res.message) || 'Gagal membuka pratinjau ujian.', 'error');
         return;
       }
 
-      let qList = res.questions.slice();
-      if (selectedIds) {
-        qList = qList.filter(q => selectedIds.includes(q.QuestionID));
-      }
-      if (qList.length === 0) {
-        showToast('Tidak ada soal terpilih pada jadwal ujian ini.', 'warning');
+      if (!res.questions || res.questions.length === 0) {
+        showToast('Bank soal untuk ujian ini masih kosong. Tambahkan soal terlebih dahulu.', 'warning');
         return;
       }
-
-      const shuffleArr = (arr) => {
-        const a = arr.slice();
-        for (let i = a.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [a[i], a[j]] = [a[j], a[i]];
-        }
-        return a;
-      };
-
-      if (randomizeQ) qList = shuffleArr(qList);
-
-      const formattedQs = qList.map((raw, idx) => {
-        let opts = Array.isArray(raw.Options) ? raw.Options.slice() : [];
-        let matchingChoices = [];
-        if ((raw.QuestionType === 'PG' || raw.QuestionType === 'PGK') && randomizeOpt) {
-          opts = shuffleArr(opts);
-        } else if (raw.QuestionType === 'MENJODOHKAN') {
-          matchingChoices = shuffleArr(opts.map(o => o.PairText || ''));
-        }
-        return {
-          Number: idx + 1,
-          QuestionID: raw.QuestionID,
-          QuestionType: raw.QuestionType,
-          QuestionText: raw.QuestionText || '',
-          QuestionImageURL: raw.QuestionImageURL || '',
-          Options: opts,
-          MatchingChoices: matchingChoices
-        };
-      });
 
       STATE.examRunner.isPreview = true;
       STATE.examRunner.participantId = 'PREVIEW';
-      STATE.examRunner.exam = { ExamID: targetId, ExamTitle: title, SubjectName: subjectName, MaxCheatViolations: 0 };
-      STATE.examRunner.questions = formattedQs;
+      STATE.examRunner.exam = res.exam;
+      STATE.examRunner.questions = res.questions;
       STATE.examRunner.answers = {};
       STATE.examRunner.currentIndex = 0;
-
-      if (STATE.examRunner.timerInterval) clearInterval(STATE.examRunner.timerInterval);
-      _cheatListenerActive = false;
+      STATE.examRunner.remainingSeconds = (parseInt(res.exam.DurationMinutes, 10) || 60) * 60;
 
       document.getElementById('teacherAppView').classList.add('hidden');
       document.getElementById('examRunnerView').classList.remove('hidden');
 
-      document.getElementById('runnerExamTitle').textContent = `[PREVIEW SISWA] ${title} (${subjectName})`;
-      document.getElementById('runnerStudentIdentity').textContent = `Mode Pratinjau Guru: ${STATE.session.FullName} — Jawaban simulasi tidak disimpan`;
-      document.getElementById('runnerCountdownText').textContent = 'PREVIEW';
-      document.getElementById('autoSaveIndicator').innerHTML = '<i class="fa-solid fa-eye"></i> Mode Preview Guru (Simulasi Lokal)';
-      const cheatBadge = document.getElementById('cheatWarningBadge');
-      if (cheatBadge) cheatBadge.classList.add('hidden');
+      document.getElementById('runnerExamTitle').textContent = `[MODE PREVIEW GURU] ${res.exam.ExamTitle} (${res.exam.SubjectName})`;
+      document.getElementById('runnerStudentIdentity').textContent = `Simulasi Tampilan Siswa — Tidak Menyimpan Nilai ke Database`;
 
       const finBtn = document.getElementById('btnRunnerFinishExam');
       if (finBtn) {
         finBtn.disabled = false;
-        finBtn.className = 'btn btn-danger btn-block';
-        finBtn.innerHTML = '<i class="fa-solid fa-arrow-left"></i> Tutup Preview & Kembali ke Dashboard';
+        finBtn.className = 'btn btn-warning btn-block';
+        finBtn.innerHTML = '<i class="fa-solid fa-arrow-left"></i> Keluar Mode Preview';
       }
 
+      _cheatListenerActive = false;
+      const cheatBadge = document.getElementById('cheatWarningBadge');
+      if (cheatBadge) cheatBadge.classList.add('hidden');
+
+      if (STATE.examRunner.timerInterval) clearInterval(STATE.examRunner.timerInterval);
+      updateTimerDisplay();
       renderCurrentExamQuestion();
       renderExamNavGrid();
-      showToast('Mode Preview Siswa aktif. Anda dapat mencoba memilih jawaban dan navigasi soal.', 'info');
+      showToast('Mode Preview Siswa aktif. Anda dapat menguji tampilan soal & rumus matematika.', 'info');
     }
 
     function exitTeacherExamPreview() {
@@ -5983,7 +5868,6 @@ function generateAttendanceSheetPreview() {
       document.getElementById('examRunnerView').classList.add('hidden');
       document.getElementById('teacherAppView').classList.remove('hidden');
     }
-    
   </script>
 </body>
 </html>
