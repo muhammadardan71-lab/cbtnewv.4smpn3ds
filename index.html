@@ -4962,6 +4962,7 @@
 
         if (res && res.success) {
           _cheatListenerActive = false;
+          deactivateExamSecurityLock();
           if (STATE.examRunner.timerInterval) {
             clearInterval(STATE.examRunner.timerInterval);
           }
