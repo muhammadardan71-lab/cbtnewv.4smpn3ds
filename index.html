@@ -5254,213 +5254,217 @@
         (!clsId || String(s.ClassID) === String(clsId)) && selectedIds.has(String(s.StudentID))
       );
     }
-   function generateAttendanceSheetPreview() {
-      const examId = document.getElementById('printAttExamSelect').value;
-      const clsId = document.getElementById('printAttClassSelect').value;
-      const proctorName = (document.getElementById('printAttProctorName')?.value || '').trim();
-      const proctorNip = (document.getElementById('printAttProctorNip')?.value || '').trim();
-      if (!examId) {
-        showToast('Silakan pilih Jadwal Ujian terlebih dahulu!', 'warning');
-        return;
-      }
+function generateAttendanceSheetPreview() {
+  const examId = document.getElementById('printAttExamSelect').value;
+  const clsId = document.getElementById('printAttClassSelect').value;
+  const proctorName = (document.getElementById('printAttProctorName')?.value || '').trim();
+  const proctorNip = (document.getElementById('printAttProctorNip')?.value || '').trim();
+  
+  if (!examId) {
+    showToast('Silakan pilih Jadwal Ujian terlebih dahulu!', 'warning');
+    return;
+  }
 
-      const ex = STATE.master.exams.find(e => String(e.ExamID) === String(examId));
-      const list = STATE.master.students.filter(s => !clsId || String(s.ClassID) === String(clsId));
-      if (list.length === 0) {
-        showToast('Tidak ada data siswa pada kelas terpilih.', 'warning');
-        return;
-      }
+  const ex = STATE.master.exams.find(e => String(e.ExamID) === String(examId));
+  // MENGAMBIL SISWA BERDASARKAN FILTER KELAS & CENTANG MANUAL
+  const list = getFilteredPrintAttendanceStudents();
+  
+  if (list.length === 0) {
+    showToast('Silakan centang minimal 1 siswa pada filter peserta manual!', 'warning');
+    return;
+  }
 
-      // Urutkan siswa berdasarkan Kelas lalu Nama Lengkap
-      list.sort((a, b) => {
-        const kA = String(a.ClassName || '').localeCompare(String(b.ClassName || ''));
-        return kA !== 0 ? kA : String(a.FullName || '').localeCompare(String(b.FullName || ''));
-      })
+  // Urutkan siswa berdasarkan Kelas lalu Nama Lengkap
+  list.sort((a, b) => {
+    const kA = String(a.ClassName || '').localeCompare(String(b.ClassName || ''));
+    return kA !== 0 ? kA : String(a.FullName || '').localeCompare(String(b.FullName || ''));
+  });
 
-      const s = STATE.settings || {};
-      const tzLabel = s.TIMEZONE || 'WITA';
-      const schoolLogo = s.SCHOOL_LOGO || 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_Tut_Wuri_Handayani.png/240px-Logo_Tut_Wuri_Handayani.png';
-      const schoolName = s.SCHOOL_NAME || 'SMP NEGERI 3 DAHA SELATAN';
-      const schoolAddress = s.SCHOOL_ADDRESS || 'Kec. Daha Selatan, Kab. Hulu Sungai Selatan, Kalimantan Selatan';
-      const academicYear = s.ACADEMIC_YEAR || '2026/2027';
+  const s = STATE.settings || {};
+  const tzLabel = s.TIMEZONE || 'WITA';
+  const schoolLogo = s.SCHOOL_LOGO || 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_Tut_Wuri_Handayani.png/240px-Logo_Tut_Wuri_Handayani.png';
+  const schoolName = s.SCHOOL_NAME || 'SMP NEGERI 3 DAHA SELATAN';
+  const schoolAddress = s.SCHOOL_ADDRESS || 'Kec. Daha Selatan, Kab. Hulu Sungai Selatan, Kalimantan Selatan';
+  const academicYear = s.ACADEMIC_YEAR || '2026/2027';
 
-      // Tentukan label kelas yang dipilih
-      let classLabel = 'Semua Kelas';
-      if (clsId) {
-        const clsObj = (STATE.master.classes || []).find(c => String(c.ClassID) === String(clsId));
-        classLabel = clsObj ? clsObj.ClassName : (list[0]?.ClassName || clsId);
-      }
+  // Tentukan label kelas yang dipilih
+  let classLabel = 'Semua Kelas (Terfilter)';
+  if (clsId) {
+    const clsObj = (STATE.master.classes || []).find(c => String(c.ClassID) === String(clsId));
+    classLabel = clsObj ? clsObj.ClassName : (list[0]?.ClassName || clsId);
+  }
 
-      // Format tanggal ujian
-      let formattedDate = ex && ex.ExamDate ? ex.ExamDate : '-';
-      if (ex && ex.ExamDate) {
-        const d = new Date(ex.ExamDate);
-        if (!isNaN(d.getTime())) {
-          formattedDate = d.toLocaleDateString('id-ID', {
-            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-          });
-        }
-      }
+  // Format tanggal ujian
+  let formattedDate = ex && ex.ExamDate ? ex.ExamDate : '-';
+  if (ex && ex.ExamDate) {
+    const d = new Date(ex.ExamDate);
+    if (!isNaN(d.getTime())) {
+      formattedDate = d.toLocaleDateString('id-ID', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+    }
+  }
 
-      const rowsHtml = list.map((st, idx) => {
-        const no = idx + 1;
-        const isOdd = no % 2 === 1;
-        return `
-          <tr style="height: 40px;">
-            <td style="text-align:center; border:1px solid #0f172a; padding:10px 5px; vertical-align:middle;">${no}</td>
-            <td style="text-align:center; border:1px solid #0f172a; padding:10px 6px; font-family:monospace; font-size:11.5px; vertical-align:middle;">${escapeHtml(st.NIS || '-')}</td>
-            <td style="border:1px solid #0f172a; padding:10px 8px; font-weight:500; vertical-align:middle;">${escapeHtml(st.FullName || '-')}</td>
-            <td style="text-align:center; border:1px solid #0f172a; padding:10px 5px; vertical-align:middle;">${escapeHtml(st.ClassName || '-')}</td>
-            <td style="border:1px solid #0f172a; padding:16px 8px 6px 8px; width:140px; font-size:11px; color:#334155; vertical-align:bottom;">
-              ${isOdd ? no + '. ......................' : ''}
-            </td>
-            <td style="border:1px solid #0f172a; padding:16px 8px 6px 8px; width:140px; font-size:11px; color:#334155; vertical-align:bottom;">
-              ${!isOdd ? no + '. ......................' : ''}
-            </td>
-          </tr>
-        `;
-      }).join('');
+  const rowsHtml = list.map((st, idx) => {
+    const no = idx + 1;
+    const isOdd = no % 2 === 1;
+    return `
+      <tr style="height: 40px;">
+        <td style="text-align:center; border:1px solid #0f172a; padding:10px 5px; vertical-align:middle;">${no}</td>
+        <td style="text-align:center; border:1px solid #0f172a; padding:10px 6px; font-family:monospace; font-size:11.5px; vertical-align:middle;">${escapeHtml(st.NIS || '-')}</td>
+        <td style="border:1px solid #0f172a; padding:10px 8px; font-weight:500; vertical-align:middle;">${escapeHtml(st.FullName || '-')}</td>
+        <td style="text-align:center; border:1px solid #0f172a; padding:10px 5px; vertical-align:middle;">${escapeHtml(st.ClassName || '-')}</td>
+        <td style="border:1px solid #0f172a; padding:16px 8px 6px 8px; width:140px; font-size:11px; color:#334155; vertical-align:bottom;">
+          ${isOdd ? no + '. ......................' : ''}
+        </td>
+        <td style="border:1px solid #0f172a; padding:16px 8px 6px 8px; width:140px; font-size:11px; color:#334155; vertical-align:bottom;">
+          ${!isOdd ? no + '. ......................' : ''}
+        </td>
+      </tr>
+    `;
+  }).join('');
 
-      document.getElementById('printArea').innerHTML = `
-        <div style="font-family:'Times New Roman', Times, serif; color:#000;">
-          
-          <!-- KOP SURAT (CUSTOM UPLOAD ATAU BAWAAN) -->
-          ${CUSTOM_KOP_SURAT_DATA_URL ? `
-            <div style="width:100%; margin-bottom:14px;">
-              <img src="${CUSTOM_KOP_SURAT_DATA_URL}" alt="Kop Surat" style="width:100%; height:auto; max-height:none; display:block;">
+  document.getElementById('printArea').innerHTML = `
+    <div style="font-family:'Times New Roman', Times, serif; color:#000;">
+      
+      <!-- KOP SURAT (CUSTOM UPLOAD ATAU BAWAAN) -->
+      ${CUSTOM_KOP_SURAT_DATA_URL ? `
+        <div style="width:100%; margin-bottom:14px;">
+          <img src="${CUSTOM_KOP_SURAT_DATA_URL}" alt="Kop Surat" style="width:100%; height:auto; max-height:none; display:block;">
+        </div>
+      ` : `
+        <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:4px double #0f172a; padding-bottom:12px; margin-bottom:16px;">
+          <div style="width:76px; text-align:center;">
+            <img src="${escapeHtml(schoolLogo)}" alt="Logo Sekolah" style="width:68px; height:68px; object-fit:contain;">
+          </div>
+          <div style="flex:1; text-align:center; padding:0 10px;">
+            <div style="font-size:12px; font-weight:bold; letter-spacing:1px; text-transform:uppercase; color:#1e293b;">
+              PEMERINTAH KABUPATEN HULU SUNGAI SELATAN
             </div>
-          ` : `
-            <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:4px double #0f172a; padding-bottom:12px; margin-bottom:16px;">
-              <div style="width:76px; text-align:center;">
-                <img src="${escapeHtml(schoolLogo)}" alt="Logo Sekolah" style="width:68px; height:68px; object-fit:contain;">
-              </div>
-              <div style="flex:1; text-align:center; padding:0 10px;">
-                <div style="font-size:12px; font-weight:bold; letter-spacing:1px; text-transform:uppercase; color:#1e293b;">
-                  PEMERINTAH KABUPATEN HULU SUNGAI SELATAN
-                </div>
-                <div style="font-size:13px; font-weight:bold; letter-spacing:0.5px; text-transform:uppercase; color:#1e293b;">
-                  DINAS PENDIDIKAN DAN KEBUDAYAAN
-                </div>
-                <div style="font-size:17px; font-weight:900; text-transform:uppercase; color:#0f172a; margin:2px 0;">
-                  ${escapeHtml(schoolName)}
-                </div>
-                <div style="font-size:10.5px; font-style:italic; color:#334155;">
-                  ${escapeHtml(schoolAddress)}
-                </div>
-              </div>
-              <div style="width:76px; text-align:center;">
-                <div style="border:1.5px solid #0f172a; border-radius:6px; padding:5px 4px; background:#f8fafc;">
-                  <div style="font-size:8px; font-weight:bold; color:#475569;">DOKUMEN</div>
-                  <div style="font-size:12px; font-weight:900; color:#0f172a;">CBT</div>
-                  <div style="font-size:8px; font-weight:bold; color:#1d4ed8;">RESMI</div>
-                </div>
-              </div>
+            <div style="font-size:13px; font-weight:bold; letter-spacing:0.5px; text-transform:uppercase; color:#1e293b;">
+              DINAS PENDIDIKAN DAN KEBUDAYAAN
             </div>
-          `}
-
-          <!-- JUDUL DOKUMEN BERBINGKAI -->
-          <div style="text-align:center; margin-bottom:16px;">
-            <div style="display:inline-block; border:1.5px solid #0f172a; background:#f1f5f9; padding:6px 22px; border-radius:4px;">
-              <h2 style="font-size:14px; margin:0; font-weight:800; letter-spacing:0.8px; text-transform:uppercase;">
-                DAFTAR HADIR PESERTA UJIAN BERBASIS KOMPUTER (CBT)
-              </h2>
+            <div style="font-size:17px; font-weight:900; text-transform:uppercase; color:#0f172a; margin:2px 0;">
+              ${escapeHtml(schoolName)}
             </div>
-            <div style="font-size:12px; font-weight:bold; margin-top:5px; text-transform:uppercase;">
-              TAHUN PELAJARAN ${escapeHtml(academicYear)}
+            <div style="font-size:10.5px; font-style:italic; color:#334155;">
+              ${escapeHtml(schoolAddress)}
             </div>
           </div>
-
-          <!-- IDENTITAS UJIAN -->
-          <table style="width:100%; font-size:12px; margin-bottom:14px; border-collapse:collapse;">
-            <tr>
-              <td style="width:16%; padding:2px 0;"><strong>Nama Ujian</strong></td>
-              <td style="width:2%;">:</td>
-              <td style="width:36%;">${ex ? escapeHtml(ex.ExamTitle) : '-'}</td>
-              <td style="width:14%;"><strong>Hari / Tanggal</strong></td>
-              <td style="width:2%;">:</td>
-              <td style="width:30%;">${escapeHtml(formattedDate)}</td>
-            </tr>
-            <tr>
-              <td style="padding:2px 0;"><strong>Mata Pelajaran</strong></td>
-              <td>:</td>
-              <td style="font-weight:bold; text-transform:uppercase;">${ex ? escapeHtml(ex.SubjectName) : '-'}</td>
-              <td><strong>Waktu Ujian</strong></td>
-              <td>:</td>
-              <td>${ex ? `${escapeHtml(ex.StartTime)} - ${escapeHtml(ex.EndTime)} ${escapeHtml(tzLabel)}` : '-'}</td>
-            </tr>
-            <tr>
-              <td style="padding:2px 0;"><strong>Kelas / Ruang</strong></td>
-              <td>:</td>
-              <td style="font-weight:bold;">${escapeHtml(classLabel)}</td>
-              <td><strong>Jumlah Peserta</strong></td>
-              <td>:</td>
-              <td>${list.length} Siswa</td>
-            </tr>
-          </table>
-
-          <!-- TABEL DAFTAR HADIR -->
-          <table style="width:100%; border-collapse:collapse; font-size:12px;">
-            <thead>
-              <tr style="background:#1e293b; color:#ffffff;">
-                <th style="border:1px solid #0f172a; padding:8px 5px; width:38px; text-align:center;">No</th>
-                <th style="border:1px solid #0f172a; padding:8px 6px; width:115px; text-align:center;">NIS / No. Peserta</th>
-                <th style="border:1px solid #0f172a; padding:8px 8px; text-align:left;">Nama Lengkap Siswa</th>
-                <th style="border:1px solid #0f172a; padding:8px 5px; width:80px; text-align:center;">Kelas</th>
-                <th colspan="2" style="border:1px solid #0f172a; padding:8px 6px; text-align:center;">Tanda Tangan</th>
-              </tr>
-            </thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-
-          <!-- REKAPITULASI & BLOK TANDA TANGAN -->
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-top:24px; font-size:12px; page-break-inside:avoid;">
-            
-            <!-- Kotak Rekapitulasi -->
-            <div style="width:235px; border:1.5px solid #0f172a; padding:8px 12px; border-radius:4px; background:#f8fafc;">
-              <div style="font-weight:bold; border-bottom:1px solid #cbd5e1; padding-bottom:4px; margin-bottom:6px; font-size:11px; text-transform:uppercase;">
-                Rekapitulasi Kehadiran
-              </div>
-              <table style="width:100%; font-size:11.5px;">
-                <tr>
-                  <td style="padding:2px 0;">Jumlah Seharusnya</td>
-                  <td>: <strong>${list.length}</strong> siswa</td>
-                </tr>
-                <tr>
-                  <td style="padding:2px 0;">Jumlah Hadir</td>
-                  <td>: ........ siswa</td>
-                </tr>
-                <tr>
-                  <td style="padding:2px 0;">Jumlah Tidak Hadir</td>
-                  <td>: ........ siswa</td>
-                </tr>
-              </table>
+          <div style="width:76px; text-align:center;">
+            <div style="border:1.5px solid #0f172a; border-radius:6px; padding:5px 4px; background:#f8fafc;">
+              <div style="font-size:8px; font-weight:bold; color:#475569;">DOKUMEN</div>
+              <div style="font-size:12px; font-weight:900; color:#0f172a;">CBT</div>
+              <div style="font-size:8px; font-weight:bold; color:#1d4ed8;">RESMI</div>
             </div>
-
-            <!-- Pengawas Ruang -->
-            <div style="text-align:center; width:220px;">
-              <div>&nbsp;</div>
-              <div style="font-weight:bold;">Pengawas Ruang,</div>
-              <div style="height:58px;"></div>
-              ${proctorName
-                ? `<div style="text-decoration:underline;"><strong>${escapeHtml(proctorName)}</strong></div>`
-                : `<div>( ________________________ )</div>`
-              }
-              <div style="font-size:11px;">NIP. ${proctorNip ? escapeHtml(proctorNip) : '....................................'}</div>
-            </div>
-
-            <!-- Kepala Sekolah -->
-            <div style="text-align:center; width:220px;">
-              <div>Daha Selatan, ${escapeHtml(formattedDate)}</div>
-              <div style="font-weight:bold;">Kepala Sekolah,</div>
-              <div style="height:58px;"></div>
-              <div style="text-decoration:underline;"><strong>${escapeHtml(s.PRINCIPAL_NAME || '...........................................')}</strong></div>
-              <div style="font-size:11px;">NIP. ${escapeHtml(s.PRINCIPAL_NIP || '....................................')}</div>
-            </div>
-
           </div>
         </div>
-      `;
-      document.getElementById('printPreviewWrapper').classList.remove('hidden');
+      `}
+
+      <!-- JUDUL DOKUMEN BERBINGKAI -->
+      <div style="text-align:center; margin-bottom:16px;">
+        <div style="display:inline-block; border:1.5px solid #0f172a; background:#f1f5f9; padding:6px 22px; border-radius:4px;">
+          <h2 style="font-size:14px; margin:0; font-weight:800; letter-spacing:0.8px; text-transform:uppercase;">
+            DAFTAR HADIR PESERTA UJIAN BERBASIS KOMPUTER (CBT)
+          </h2>
+        </div>
+        <div style="font-size:12px; font-weight:bold; margin-top:5px; text-transform:uppercase;">
+          TAHUN PELAJARAN ${escapeHtml(academicYear)}
+        </div>
+      </div>
+
+      <!-- IDENTITAS UJIAN -->
+      <table style="width:100%; font-size:12px; margin-bottom:14px; border-collapse:collapse;">
+        <tr>
+          <td style="width:16%; padding:2px 0;"><strong>Nama Ujian</strong></td>
+          <td style="width:2%;">:</td>
+          <td style="width:36%;">${ex ? escapeHtml(ex.ExamTitle) : '-'}</td>
+          <td style="width:14%;"><strong>Hari / Tanggal</strong></td>
+          <td style="width:2%;">:</td>
+          <td style="width:30%;">${escapeHtml(formattedDate)}</td>
+        </tr>
+        <tr>
+          <td style="padding:2px 0;"><strong>Mata Pelajaran</strong></td>
+          <td>:</td>
+          <td style="font-weight:bold; text-transform:uppercase;">${ex ? escapeHtml(ex.SubjectName) : '-'}</td>
+          <td><strong>Waktu Ujian</strong></td>
+          <td>:</td>
+          <td>${ex ? `${escapeHtml(ex.StartTime)} - ${escapeHtml(ex.EndTime)} ${escapeHtml(tzLabel)}` : '-'}</td>
+        </tr>
+        <tr>
+          <td style="padding:2px 0;"><strong>Kelas / Ruang</strong></td>
+          <td>:</td>
+          <td style="font-weight:bold;">${escapeHtml(classLabel)}</td>
+          <td><strong>Jumlah Peserta</strong></td>
+          <td>:</td>
+          <td>${list.length} Siswa</td>
+        </tr>
+      </table>
+
+      <!-- TABEL DAFTAR HADIR -->
+      <table style="width:100%; border-collapse:collapse; font-size:12px;">
+        <thead>
+          <tr style="background:#1e293b; color:#ffffff;">
+            <th style="border:1px solid #0f172a; padding:8px 5px; width:38px; text-align:center;">No</th>
+            <th style="border:1px solid #0f172a; padding:8px 6px; width:115px; text-align:center;">NIS / No. Peserta</th>
+            <th style="border:1px solid #0f172a; padding:8px 8px; text-align:left;">Nama Lengkap Siswa</th>
+            <th style="border:1px solid #0f172a; padding:8px 5px; width:80px; text-align:center;">Kelas</th>
+            <th colspan="2" style="border:1px solid #0f172a; padding:8px 6px; text-align:center;">Tanda Tangan</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+
+      <!-- REKAPITULASI & BLOK TANDA TANGAN -->
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-top:24px; font-size:12px; page-break-inside:avoid;">
+        
+        <!-- Kotak Rekapitulasi -->
+        <div style="width:235px; border:1.5px solid #0f172a; padding:8px 12px; border-radius:4px; background:#f8fafc;">
+          <div style="font-weight:bold; border-bottom:1px solid #cbd5e1; padding-bottom:4px; margin-bottom:6px; font-size:11px; text-transform:uppercase;">
+            Rekapitulasi Kehadiran
+          </div>
+          <table style="width:100%; font-size:11.5px;">
+            <tr>
+              <td style="padding:2px 0;">Jumlah Seharusnya</td>
+              <td>: <strong>${list.length}</strong> siswa</td>
+            </tr>
+            <tr>
+              <td style="padding:2px 0;">Jumlah Hadir</td>
+              <td>: ........ siswa</td>
+            </tr>
+            <tr>
+              <td style="padding:2px 0;">Jumlah Tidak Hadir</td>
+              <td>: ........ siswa</td>
+            </tr>
+          </table>
+        </div>
+
+        <!-- Pengawas Ruang -->
+        <div style="text-align:center; width:220px;">
+          <div>&nbsp;</div>
+          <div style="font-weight:bold;">Pengawas Ruang,</div>
+          <div style="height:58px;"></div>
+          ${proctorName
+            ? `<div style="text-decoration:underline;"><strong>${escapeHtml(proctorName)}</strong></div>`
+            : `<div>( ________________________ )</div>`
+          }
+          <div style="font-size:11px;">NIP. ${proctorNip ? escapeHtml(proctorNip) : '....................................'}</div>
+        </div>
+
+        <!-- Kepala Sekolah -->
+        <div style="text-align:center; width:220px;">
+          <div>Daha Selatan, ${escapeHtml(formattedDate)}</div>
+          <div style="font-weight:bold;">Kepala Sekolah,</div>
+          <div style="height:58px;"></div>
+          <div style="text-decoration:underline;"><strong>${escapeHtml(s.PRINCIPAL_NAME || '...........................................')}</strong></div>
+          <div style="font-size:11px;">NIP. ${escapeHtml(s.PRINCIPAL_NIP || '....................................')}</div>
+        </div>
+
+      </div>
+    </div>
+  `;
+  document.getElementById('printPreviewWrapper').classList.remove('hidden');
+}
     }
     function generateBeritaAcaraPreview() {
       const examId = document.getElementById('printAttExamSelect').value;
