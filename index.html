@@ -1638,18 +1638,25 @@
               </div>
               <div class="form-group">
                 <label>Pilih Kelas / Ruang</label>
-                <select id="printAttClassSelect" class="form-control">
+                <select id="printAttClassSelect" class="form-control" onchange="renderPrintAttendanceStudentChecklist()">
                   <option value="">-- Semua Kelas --</option>
                 </select>
               </div>
-              <div class="form-grid" style="gap:10px;">
-                <div class="form-group" style="margin-bottom:8px;">
-                  <label>Nama Pengawas Ruang</label>
-                  <input type="text" id="printAttProctorName" class="form-control" placeholder="Contoh: Ahmad Fauzi, S.Pd.">
+
+              <!-- FILTER MANUAL SISWA UNTUK DAFTAR HADIR & BERITA ACARA -->
+              <div class="form-group" style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+                  <label style="margin:0; font-size:12px;">
+                    <i class="fa-solid fa-user-check" style="color:var(--primary);"></i> Filter Peserta Manual (<span id="printAttSelectedCount">0</span> dipilih)
+                  </label>
+                  <div style="display:flex; gap:6px;">
+                    <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px; font-size:11px;" onclick="toggleAllPrintAttStudents(true)">Pilih Semua</button>
+                    <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px; font-size:11px;" onclick="toggleAllPrintAttStudents(false)">Kosongkan</button>
+                  </div>
                 </div>
-                <div class="form-group" style="margin-bottom:8px;">
-                  <label>NIP Pengawas Ruang</label>
-                  <input type="text" id="printAttProctorNip" class="form-control" placeholder="Contoh: 198504122010011008">
+                <input type="text" id="printAttStudentSearch" class="form-control" placeholder="Cari nama atau NIS siswa..." style="padding:6px 10px; font-size:12px; margin-bottom:6px;" oninput="filterPrintAttChecklistDOM()">
+                <div id="printAttStudentChecklist" style="max-height:170px; overflow-y:auto; background:#fff; border:1px solid var(--border); border-radius:6px; padding:6px;">
+                  <div style="font-size:12px; color:var(--text-muted); text-align:center; padding:10px;">Memuat daftar siswa...</div>
                 </div>
               </div>
 
@@ -5178,6 +5185,74 @@
       const statusEl = document.getElementById('kopStatusText');
       if (statusEl) statusEl.textContent = 'Menggunakan kop surat otomatis dari Identitas Sekolah.';
       showToast('Kop surat dikembalikan ke format bawaan.', 'info');
+    }
+    /* --- HELPER FILTER MANUAL SISWA UNTUK DAFTAR HADIR & BERITA ACARA --- */
+    function renderPrintAttendanceStudentChecklist() {
+      const container = document.getElementById('printAttStudentChecklist');
+      if (!container) return;
+
+      const clsId = document.getElementById('printAttClassSelect').value;
+      const students = (STATE.master.students || [])
+        .filter(s => !clsId || String(s.ClassID) === String(clsId))
+        .slice()
+        .sort((a, b) => {
+          const kA = String(a.ClassName || '').localeCompare(String(b.ClassName || ''));
+          return kA !== 0 ? kA : String(a.FullName || '').localeCompare(String(b.FullName || ''));
+        });
+
+      const searchInp = document.getElementById('printAttStudentSearch');
+      if (searchInp) searchInp.value = '';
+
+      if (students.length === 0) {
+        container.innerHTML = '<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:10px;">Tidak ada siswa pada kelas ini.</div>';
+        updatePrintAttSelectedCount();
+        return;
+      }
+
+      container.innerHTML = students.map(st => `
+        <label class="print-att-std-item" data-search="${escapeHtml((st.NIS + ' ' + st.FullName + ' ' + st.ClassName).toLowerCase())}"
+          style="display:flex; align-items:center; gap:8px; padding:5px 6px; border-bottom:1px solid #f1f5f9; cursor:pointer; font-size:12px; font-weight:500;">
+          <input type="checkbox" name="printAttStdChk" value="${escapeHtml(st.StudentID)}" checked onchange="updatePrintAttSelectedCount()">
+          <span style="flex:1;"><strong>${escapeHtml(st.FullName)}</strong> <span style="color:var(--text-muted);">(${escapeHtml(st.NIS)})</span></span>
+          <span class="badge badge-blue" style="font-size:10.5px;">${escapeHtml(st.ClassName)}</span>
+        </label>
+      `).join('');
+
+      updatePrintAttSelectedCount();
+    }
+
+    function filterPrintAttChecklistDOM() {
+      const q = (document.getElementById('printAttStudentSearch')?.value || '').toLowerCase().trim();
+      document.querySelectorAll('.print-att-std-item').forEach(el => {
+        const hay = el.getAttribute('data-search') || '';
+        el.style.display = hay.includes(q) ? 'flex' : 'none';
+      });
+    }
+
+    function toggleAllPrintAttStudents(isChecked) {
+      document.querySelectorAll('.print-att-std-item').forEach(el => {
+        if (el.style.display !== 'none') {
+          const chk = el.querySelector('input[name="printAttStdChk"]');
+          if (chk) chk.checked = isChecked;
+        }
+      });
+      updatePrintAttSelectedCount();
+    }
+
+    function updatePrintAttSelectedCount() {
+      const checked = document.querySelectorAll('input[name="printAttStdChk"]:checked').length;
+      const badge = document.getElementById('printAttSelectedCount');
+      if (badge) badge.textContent = checked;
+    }
+
+    function getFilteredPrintAttendanceStudents() {
+      const clsId = document.getElementById('printAttClassSelect').value;
+      const selectedIds = new Set(
+        Array.from(document.querySelectorAll('input[name="printAttStdChk"]:checked')).map(el => String(el.value))
+      );
+      return (STATE.master.students || []).filter(s =>
+        (!clsId || String(s.ClassID) === String(clsId)) && selectedIds.has(String(s.StudentID))
+      );
     }
    function generateAttendanceSheetPreview() {
       const examId = document.getElementById('printAttExamSelect').value;
