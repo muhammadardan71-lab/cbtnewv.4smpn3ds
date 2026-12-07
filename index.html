@@ -1600,10 +1600,28 @@
               <div class="card-title" style="margin-bottom:14px;"><i class="fa-solid fa-id-card" style="color:var(--primary);"></i> Cetak Kartu Peserta Ujian</div>
               <div class="form-group">
                 <label>Pilih Kelas</label>
-                <select id="printCardClassSelect" class="form-control">
+                <select id="printCardClassSelect" class="form-control" onchange="renderPrintCardStudentChecklist()">
                   <option value="">-- Semua Kelas --</option>
                 </select>
               </div>
+
+              <!-- FILTER MANUAL SISWA UNTUK KARTU PESERTA -->
+              <div class="form-group" style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+                  <label style="margin:0; font-size:12px;">
+                    <i class="fa-solid fa-user-check" style="color:var(--primary);"></i> Filter Peserta Manual (<span id="printCardSelectedCount">0</span> dipilih)
+                  </label>
+                  <div style="display:flex; gap:6px;">
+                    <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px; font-size:11px;" onclick="toggleAllPrintCardStudents(true)">Pilih Semua</button>
+                    <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px; font-size:11px;" onclick="toggleAllPrintCardStudents(false)">Kosongkan</button>
+                  </div>
+                </div>
+                <input type="text" id="printCardStudentSearch" class="form-control" placeholder="Cari nama atau NIS siswa..." style="padding:6px 10px; font-size:12px; margin-bottom:6px;" oninput="filterPrintCardChecklistDOM()">
+                <div id="printCardStudentChecklist" style="max-height:170px; overflow-y:auto; background:#fff; border:1px solid var(--border); border-radius:6px; padding:6px;">
+                  <div style="font-size:12px; color:var(--text-muted); text-align:center; padding:10px;">Memuat daftar siswa...</div>
+                </div>
+              </div>
+
               <button class="btn btn-primary btn-block" onclick="generateExamCardsPreview()">
                 <i class="fa-solid fa-eye"></i> Tampilkan Preview Kartu Peserta
               </button>
@@ -2457,8 +2475,11 @@
 
       const attCls = document.getElementById('printAttClassSelect');
       if (attCls) attCls.innerHTML = clsFilter.innerHTML;
-    }
 
+      // Render daftar checklist siswa untuk Kartu Peserta, Daftar Hadir, & Berita Acara
+      renderPrintAttendanceStudentChecklist();
+      renderPrintCardStudentChecklist();
+    }
     /* ================= PENGATURAN IDENTITAS SEKOLAH ================= */
     async function handleSaveSchoolSettings(e) {
       e.preventDefault();
@@ -5019,13 +5040,118 @@
       document.body.classList.remove('printing-custom-area');
     });
 
-function generateExamCardsPreview() {
+/* --- HELPER FILTER MANUAL SISWA UNTUK KARTU PESERTA --- */
+    function renderPrintCardStudentChecklist() {
+      const container = document.getElementById('printCardStudentChecklist');
+      if (!container) return;
+
       const clsId = document.getElementById('printCardClassSelect').value;
-      const list = STATE.master.students.filter(s => !clsId || String(s.ClassID) === String(clsId));
-      if (list.length === 0) {
-        showToast('Tidak ada data siswa untuk dicetak.', 'warning');
+      const students = (STATE.master.students || [])
+        .filter(s => !clsId || String(s.ClassID) === String(clsId))
+        .slice()
+        .sort((a, b) => {
+          const kA = String(a.ClassName || '').localeCompare(String(b.ClassName || ''));
+          return kA !== 0 ? kA : String(a.FullName || '').localeCompare(String(b.FullName || ''));
+        });
+
+      const searchInp = document.getElementById('printCardStudentSearch');
+      if (searchInp) searchInp.value = '';
+
+      if (students.length === 0) {
+        container.innerHTML = '<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:10px;">Tidak ada siswa pada kelas ini.</div>';
+        updatePrintCardSelectedCount();
         return;
       }
+
+      container.innerHTML = students.map(st => `
+        <label class="print-card-std-item" data-search="${escapeHtml((st.NIS + ' ' + st.FullName + ' ' + st.ClassName).toLowerCase())}"
+          style="display:flex; align-items:center; gap:8px; padding:5px 6px; border-bottom:1px solid #f1f5f9; cursor:pointer; font-size:12px; font-weight:500;">
+          <input type="checkbox" name="printCardStdChk" value="${escapeHtml(st.StudentID)}" checked onchange="updatePrintCardSelectedCount()">
+          <span style="flex:1;"><strong>${escapeHtml(st.FullName)}</strong> <span style="color:var(--text-muted);">(${escapeHtml(st.NIS)})</span></span>
+          <span class="badge badge-blue" style="font-size:10.5px;">${escapeHtml(st.ClassName)}</span>
+        </label>
+      `).join('');
+
+      updatePrintCardSelectedCount();
+    }
+
+    function filterPrintCardChecklistDOM() {
+      const q = (document.getElementById('printCardStudentSearch')?.value || '').toLowerCase().trim();
+      document.querySelectorAll('.print-card-std-item').forEach(el => {
+        const hay = el.getAttribute('data-search') || '';
+        el.style.display = hay.includes(q) ? 'flex' : 'none';
+      });
+    }
+
+    function toggleAllPrintCardStudents(isChecked) {
+      document.querySelectorAll('.print-card-std-item').forEach(el => {
+        if (el.style.display !== 'none') {
+          const chk = el.querySelector('input[name="printCardStdChk"]');
+          if (chk) chk.checked = isChecked;
+        }
+      });
+      updatePrintCardSelectedCount();
+    }
+
+    function updatePrintCardSelectedCount() {
+      const checked = document.querySelectorAll('input[name="printCardStdChk"]:checked').length;
+      const badge = document.getElementById('printCardSelectedCount');
+      if (badge) badge.textContent = checked;
+    }
+
+    function generateExamCardsPreview() {
+      const clsId = document.getElementById('printCardClassSelect').value;
+      const selectedIds = new Set(
+        Array.from(document.querySelectorAll('input[name="printCardStdChk"]:checked')).map(el => String(el.value))
+      );
+
+      const list = (STATE.master.students || []).filter(s =>
+        (!clsId || String(s.ClassID) === String(clsId)) && selectedIds.has(String(s.StudentID))
+      );
+
+      if (list.length === 0) {
+        showToast('Silakan centang minimal 1 siswa untuk dicetak kartunya.', 'warning');
+        return;
+      }
+
+      const s = STATE.settings || {};
+      const html = `<div class="print-card-grid">` + list.map(st => `
+        <div class="exam-card-item">
+          ${CUSTOM_KOP_SURAT_DATA_URL ? `
+            <div style="width:100%; margin-bottom:8px; text-align:center;">
+              <img src="${CUSTOM_KOP_SURAT_DATA_URL}" alt="Kop Surat" style="width:100%; height:auto; display:block; margin-bottom:4px;">
+              <div style="font-weight:800; font-size:12px; letter-spacing:0.5px;">KARTU PESERTA UJIAN CBT</div>
+              <div style="font-size:10px;">TP ${escapeHtml(s.ACADEMIC_YEAR || '')} - Semester ${escapeHtml(s.SEMESTER || '')}</div>
+            </div>
+          ` : `
+            <div style="display:flex; align-items:center; gap:10px; border-bottom:2px solid #000; padding-bottom:6px; margin-bottom:8px;">
+              <img src="${escapeHtml(s.SCHOOL_LOGO || '')}" style="width:42px; height:42px; object-fit:contain;">
+              <div style="text-align:center; flex:1;">
+                <div style="font-weight:800; font-size:12px;">KARTU PESERTA UJIAN CBT</div>
+                <div style="font-weight:700; font-size:11px;">${escapeHtml(s.SCHOOL_NAME || '')}</div>
+                <div style="font-size:10px;">TP ${escapeHtml(s.ACADEMIC_YEAR || '')} - Semester ${escapeHtml(s.SEMESTER || '')}</div>
+              </div>
+            </div>
+          `}
+          <table style="width:100%; font-size:11.5px; line-height:1.55;">
+            <tr><td style="width:92px;">Nama Peserta</td><td>: <strong>${escapeHtml(st.FullName)}</strong></td></tr>
+            <tr><td>NIS / NISN</td><td>: ${escapeHtml(st.NIS)} / ${escapeHtml(st.NISN || '-')}</td></tr>
+            <tr><td>Kelas</td><td>: <strong>${escapeHtml(st.ClassName)}</strong></td></tr>
+            <tr><td>Username</td><td>: <code style="font-weight:700;">${escapeHtml(st.Username)}</code></td></tr>
+            <tr><td>Password</td><td>: <em>(Sesuai NIS / Akun Siswa)</em></td></tr>
+          </table>
+          <div style="margin-top:10px; text-align:right; font-size:10.5px;">
+            <div>Kepala Sekolah,</div>
+            <div style="height:28px;"></div>
+            <div><strong>${escapeHtml(s.PRINCIPAL_NAME || '-')}</strong></div>
+            <div>NIP. ${escapeHtml(s.PRINCIPAL_NIP || '-')}</div>
+          </div>
+        </div>
+      `).join('') + `</div>`;
+
+      document.getElementById('printArea').innerHTML = html;
+      document.getElementById('printPreviewWrapper').classList.remove('hidden');
+    }
 
       const s = STATE.settings || {};
       const html = `<div class="print-card-grid">` + list.map(st => `
