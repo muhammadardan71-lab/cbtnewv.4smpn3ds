@@ -5030,14 +5030,16 @@
       showToast(`PERINGATAN KECURANGAN (#${_cheatCount}${maxCheat > 0 ? '/' + maxCheat : ''}): Anda terdeteksi ${reason.replace(/_/g, ' ')}! Aktivitas ini dicatat ke Admin.`, 'error');
     }
 
-    document.addEventListener('visibilitychange', () => {
+document.addEventListener('visibilitychange', () => {
       if (document.hidden && _cheatListenerActive) {
+        showSecurityCurtain('Anda terdeteksi meninggalkan halaman ujian atau membuka aplikasi lain!');
         handleExamCheatEvent('PINDAH_TAB_ATAU_MINIMIZE');
       }
     });
 
     window.addEventListener('blur', () => {
       if (_cheatListenerActive) {
+        showSecurityCurtain('Fokus layar ujian hilang (membuka jendela/aplikasi lain atau gestur screenshot)!');
         handleExamCheatEvent('KELUAR_JENDELA_UJIAN');
       }
     });
