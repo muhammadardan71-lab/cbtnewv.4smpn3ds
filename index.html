@@ -5346,6 +5346,7 @@ function generateAttendanceSheetPreview() {
   const ex = STATE.master.exams.find(e => String(e.ExamID) === String(examId));
   // MENGAMBIL SISWA BERDASARKAN FILTER KELAS & CENTANG MANUAL
   const list = getFilteredPrintAttendanceStudents();
+}
   
   if (list.length === 0) {
     showToast('Silakan centang minimal 1 siswa pada filter peserta manual!', 'warning');
