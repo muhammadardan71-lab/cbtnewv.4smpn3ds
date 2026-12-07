@@ -4513,6 +4513,53 @@
       launchExamSession(examId, tokenVal);
     }
 
+    function promptStartExam(examId, hasToken, isResume) {
+      const tokenHtml = (!isResume && hasToken) ? `
+        <div class="form-group" style="margin-top:14px;">
+          <label>Masukkan Token Ujian dari Pengawas / Guru *</label>
+          <input type="text" id="mdlStudentExamToken" class="form-control" placeholder="Contoh: AB12CD" style="text-transform:uppercase; font-weight:800; letter-spacing:2px; text-align:center; font-size:16px;">
+        </div>
+      ` : '';
+
+      const body = `
+        <div style="font-size:13.5px; line-height:1.6;">
+          <div style="background:#fef3c7; border:1px solid #f59e0b; color:#92400e; padding:12px; border-radius:8px; margin-bottom:12px;">
+            <strong><i class="fa-solid fa-bell-slash"></i> WAJIB DILAKUKAN SEBELUM MEMULAI:</strong>
+            <ol style="padding-left:20px; margin-top:6px; margin-bottom:0;">
+              <li>Aktifkan <strong>Mode Jangan Ganggu (Do Not Disturb)</strong> di HP/Perangkat Anda agar telepon & notifikasi WhatsApp tidak masuk.</li>
+              <li>Tutup semua aplikasi mengambang (<em>Floating Window / Pop-up / Split Screen</em>).</li>
+              <li>Sangat disarankan mengaktifkan fitur <strong>Sematkan Layar (Screen Pinning)</strong> pada pengaturan HP Android Anda.</li>
+            </ol>
+          </div>
+          <p><strong>Aturan Sistem Keamanan Ujian:</strong></p>
+          <ul style="padding-left:20px; margin-top:6px;">
+            <li>Ujian otomatis masuk ke <strong>Mode Layar Penuh (Fullscreen)</strong> dan terkunci hingga Anda menekan tombol <em>Selesai Ujian</em>.</li>
+            <li>Fitur <strong>Copy, Paste, Klik Kanan, & Screenshot</strong> dinonaktifkan otomatis.</li>
+            <li>Keluar dari layar penuh, membuka aplikasi lain, atau membagi layar (<em>Split Screen</em>) akan langsung memblokir soal dan dicatat sebagai pelanggaran.</li>
+          </ul>
+          ${tokenHtml}
+        </div>
+      `;
+      const footer = `
+        <button class="btn btn-outline" onclick="closeUniversalModal()">Batal</button>
+        <button class="btn btn-primary" onclick="confirmLaunchExam('${examId}', ${hasToken && !isResume})"><i class="fa-solid fa-lock"></i> Saya Mengerti & Mulai Ujian</button>
+      `;
+      openUniversalModal('Persiapan & Aturan Keamanan Ujian', body, footer);
+    }
+
+    function confirmLaunchExam(examId, hasToken) {
+      let tokenVal = '';
+      if (hasToken) {
+        tokenVal = document.getElementById('mdlStudentExamToken').value.trim();
+        if (!tokenVal) {
+          showToast('Masukkan Token Ujian terlebih dahulu.', 'warning');
+          return;
+        }
+      }
+      closeUniversalModal();
+      launchExamSession(examId, tokenVal);
+    }
+
     async function launchExamSession(examId, examToken) {
       const res = await callBackend('startOrResumeExam', [STATE.token, examId, examToken], 'Menyiapkan lembar soal ujian terenkripsi...');
       if (!res.success) {
@@ -4548,35 +4595,6 @@
       _cheatListenerActive = true;
       activateExamSecurityLock();
 
-      const cheatBadge = document.getElementById('cheatWarningBadge');
-      if (cheatBadge) cheatBadge.classList.add('hidden');
-
-      startExamCountdownTimer();
-      renderCurrentExamQuestion();
-      renderExamNavGrid();
-    }
-
-      STATE.examRunner.isPreview = false;
-      STATE.examRunner.participantId = res.participantId;
-      STATE.examRunner.exam = res.exam;
-      const finBtn = document.getElementById('btnRunnerFinishExam');
-      if (finBtn) {
-        finBtn.className = 'btn btn-success btn-block';
-        finBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Selesai & Kumpulkan Ujian';
-      }
-      STATE.examRunner.questions = res.questions || [];
-      STATE.examRunner.answers = res.savedAnswers || {};
-      STATE.examRunner.currentIndex = 0;
-      STATE.examRunner.remainingSeconds = res.remainingSeconds;
-
-      document.getElementById('studentDashboardView').classList.add('hidden');
-      document.getElementById('examRunnerView').classList.remove('hidden');
-
-      document.getElementById('runnerExamTitle').textContent = `${res.exam.ExamTitle} (${res.exam.SubjectName})`;
-      document.getElementById('runnerStudentIdentity').textContent = `Peserta: ${res.student.FullName} (${res.student.NIS} - ${res.student.ClassName})`;
-
-      _cheatCount = 0;
-      _cheatListenerActive = true;
       const cheatBadge = document.getElementById('cheatWarningBadge');
       if (cheatBadge) cheatBadge.classList.add('hidden');
 
