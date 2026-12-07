@@ -2415,6 +2415,7 @@ async function handleLoginSubmit(e) {
         document.getElementById('studentHeaderIdentity').textContent = `${res.user.FullName} (${res.user.NIS} - ${res.user.ClassName})`;
         await loadStudentDashboard();
       }
+    }
 
     async function handleLogout() {
       _cheatListenerActive = false;
