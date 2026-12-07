@@ -2380,22 +2380,6 @@
       showToast('Selamat datang, ' + STATE.session.FullName + '!', 'success');
       routeByRole();
     }
-    
-async function handleLoginSubmit(e) {
-      e.preventDefault();
-      const username = document.getElementById('loginUsername').value.trim();
-      const password = document.getElementById('loginPassword').value.trim();
-
-      if (!username || !password) {
-        showToast('Username dan Password wajib diisi.', 'warning');
-        return;
-      }
-
-      const res = await callBackend('loginUser', [username, password], 'Memverifikasi akun ke server...');
-      if (!res || !res.success) {
-        showToast((res && res.message) ? res.message : 'Login gagal. Periksa kembali Username & Password Anda.', 'error');
-        return;
-      }
 
       STATE.token = res.token;
       STATE.session = res.user;
@@ -4549,53 +4533,6 @@ async function handleLoginSubmit(e) {
       launchExamSession(examId, tokenVal);
     }
 
-    function promptStartExam(examId, hasToken, isResume) {
-      const tokenHtml = (!isResume && hasToken) ? `
-        <div class="form-group" style="margin-top:14px;">
-          <label>Masukkan Token Ujian dari Pengawas / Guru *</label>
-          <input type="text" id="mdlStudentExamToken" class="form-control" placeholder="Contoh: AB12CD" style="text-transform:uppercase; font-weight:800; letter-spacing:2px; text-align:center; font-size:16px;">
-        </div>
-      ` : '';
-
-      const body = `
-        <div style="font-size:13.5px; line-height:1.6;">
-          <div style="background:#fef3c7; border:1px solid #f59e0b; color:#92400e; padding:12px; border-radius:8px; margin-bottom:12px;">
-            <strong><i class="fa-solid fa-bell-slash"></i> WAJIB DILAKUKAN SEBELUM MEMULAI:</strong>
-            <ol style="padding-left:20px; margin-top:6px; margin-bottom:0;">
-              <li>Aktifkan <strong>Mode Jangan Ganggu (Do Not Disturb)</strong> di HP/Perangkat Anda agar telepon & notifikasi WhatsApp tidak masuk.</li>
-              <li>Tutup semua aplikasi mengambang (<em>Floating Window / Pop-up / Split Screen</em>).</li>
-              <li>Sangat disarankan mengaktifkan fitur <strong>Sematkan Layar (Screen Pinning)</strong> pada pengaturan HP Android Anda.</li>
-            </ol>
-          </div>
-          <p><strong>Aturan Sistem Keamanan Ujian:</strong></p>
-          <ul style="padding-left:20px; margin-top:6px;">
-            <li>Ujian otomatis masuk ke <strong>Mode Layar Penuh (Fullscreen)</strong> dan terkunci hingga Anda menekan tombol <em>Selesai Ujian</em>.</li>
-            <li>Fitur <strong>Copy, Paste, Klik Kanan, & Screenshot</strong> dinonaktifkan otomatis.</li>
-            <li>Keluar dari layar penuh, membuka aplikasi lain, atau membagi layar (<em>Split Screen</em>) akan langsung memblokir soal dan dicatat sebagai pelanggaran.</li>
-          </ul>
-          ${tokenHtml}
-        </div>
-      `;
-      const footer = `
-        <button class="btn btn-outline" onclick="closeUniversalModal()">Batal</button>
-        <button class="btn btn-primary" onclick="confirmLaunchExam('${examId}', ${hasToken && !isResume})"><i class="fa-solid fa-lock"></i> Saya Mengerti & Mulai Ujian</button>
-      `;
-      openUniversalModal('Persiapan & Aturan Keamanan Ujian', body, footer);
-    }
-
-    function confirmLaunchExam(examId, hasToken) {
-      let tokenVal = '';
-      if (hasToken) {
-        tokenVal = document.getElementById('mdlStudentExamToken').value.trim();
-        if (!tokenVal) {
-          showToast('Masukkan Token Ujian terlebih dahulu.', 'warning');
-          return;
-        }
-      }
-      closeUniversalModal();
-      launchExamSession(examId, tokenVal);
-    }
-
     async function launchExamSession(examId, examToken) {
       const res = await callBackend('startOrResumeExam', [STATE.token, examId, examToken], 'Menyiapkan lembar soal ujian terenkripsi...');
       if (!res.success) {
@@ -5035,6 +4972,7 @@ async function handleLoginSubmit(e) {
       } catch (e) {
         showToast('Koneksi terputus saat mengumpulkan ujian. Jawaban Anda tetap aman, silakan coba lagi.', 'error');
       }
+    }
 
     /* =====================================================================
        MODUL LENGKAP: MATHJAX, MONITORING, CETAK KARTU/DAFTAR HADIR/BERITA ACARA, & KEAMANAN LAYAR
