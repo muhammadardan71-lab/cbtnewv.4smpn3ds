@@ -1622,6 +1622,17 @@
                 </div>
               </div>
 
+              <div class="form-grid" style="gap:10px;">
+                <div class="form-group" style="margin-bottom:10px;">
+                  <label>Tempat / Kota Tanda Tangan</label>
+                  <input type="text" id="printCardSignPlace" class="form-control" value="Daha Selatan" placeholder="Contoh: Daha Selatan">
+                </div>
+                <div class="form-group" style="margin-bottom:10px;">
+                  <label>Tanggal Tanda Tangan (Opsional)</label>
+                  <input type="text" id="printCardSignDate" class="form-control" placeholder="Contoh: 8 Desember 2026">
+                </div>
+              </div>
+
               <button class="btn btn-primary btn-block" onclick="generateExamCardsPreview()">
                 <i class="fa-solid fa-eye"></i> Tampilkan Preview Kartu Peserta
               </button>
@@ -5148,6 +5159,7 @@
             <tr><td>Password</td><td>: <em>(Sesuai NIS / Akun Siswa)</em></td></tr>
           </table>
           <div style="margin-top:10px; text-align:right; font-size:10.5px;">
+            <div>${escapeHtml((document.getElementById('printCardSignPlace')?.value || 'Daha Selatan').trim())}${document.getElementById('printCardSignDate')?.value.trim() ? ', ' + escapeHtml(document.getElementById('printCardSignDate').value.trim()) : ''},</div>
             <div>Kepala Sekolah,</div>
             <div style="height:28px;"></div>
             <div><strong>${escapeHtml(s.PRINCIPAL_NAME || '-')}</strong></div>
