@@ -5328,11 +5328,15 @@
 
       // Format tanggal ujian
       let formattedDate = ex && ex.ExamDate ? ex.ExamDate : '-';
+      let signDateOnly = formattedDate;
       if (ex && ex.ExamDate) {
         const d = new Date(ex.ExamDate);
         if (!isNaN(d.getTime())) {
           formattedDate = d.toLocaleDateString('id-ID', {
             weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+          });
+          signDateOnly = d.toLocaleDateString('id-ID', {
+            day: 'numeric', month: 'long', year: 'numeric'
           });
         }
       }
