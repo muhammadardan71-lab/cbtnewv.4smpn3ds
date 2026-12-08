@@ -5452,7 +5452,7 @@
           </table>
 
           <!-- REKAPITULASI & BLOK TANDA TANGAN -->
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-top:24px; font-size:12px; page-break-inside:avoid;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-top:24px; padding-right:28px; font-size:12px; page-break-inside:avoid;">
             
             <!-- Kotak Rekapitulasi -->
             <div style="width:235px; border:1.5px solid #0f172a; padding:8px 12px; border-radius:4px; background:#f8fafc;">
@@ -5489,7 +5489,7 @@
 
             <!-- Kepala Sekolah -->
             <div style="text-align:center; width:220px;">
-              <div>Daha Selatan, ${escapeHtml(formattedDate)}</div>
+              <div style="white-space:nowrap;">${escapeHtml((document.getElementById('printAttSignPlace')?.value || 'Daha Selatan').trim())}, ${escapeHtml((document.getElementById('printAttSignDate')?.value || '').trim() || signDateOnly)}</div>
               <div style="font-weight:bold;">Kepala Sekolah,</div>
               <div style="height:58px;"></div>
               <div style="text-decoration:underline;"><strong>${escapeHtml(s.PRINCIPAL_NAME || '...........................................')}</strong></div>
